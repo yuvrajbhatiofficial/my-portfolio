@@ -52,7 +52,7 @@ const work = (list) => el(`<section class="glas work3" aria-label="Work"><header
 function browser(list) {
   const n = el(`<section class="glas web" aria-label="Case study"><header><button type="button" data-hit data-step="-1" aria-label="Back" disabled>${svg('<path d="M14.5 5.500 8 12l6.500 6.500"/>')}</button><button type="button" data-hit data-step="1" aria-label="Forward" disabled>${svg('<path d="M9.500 5.500 16 12l-6.500 6.500"/>')}</button><p class="addr"></p></header><div class="page"></div></section>`);
   const page = n.querySelector('.page'), bar = n.querySelector('.addr'), steps = n.querySelectorAll('[data-step]'), file = (u) => new URL(u, location.href).pathname.split('/').pop(); let past = [], at = -1, frame = null;
-  const TIDY = '.nav,.back,.skip,.frost{display:none!important}.has-frost,.has-frost *{cursor:auto!important}html{scrollbar-width:thin}.open{min-height:78svh!important;padding-bottom:4rem!important}.beat,.shot{min-height:0!important;padding-block:3.5rem!important}.hot{outline:2px solid currentColor!important;outline-offset:4px}';
+  const TIDY = '.nav,.back,.skip,.frost{display:none!important}.has-frost,.has-frost *{cursor:auto!important}html{scrollbar-width:none}.open{min-height:78svh!important;padding-bottom:4rem!important}.beat,.shot{min-height:0!important;padding-block:3.5rem!important}.hot{outline:2px solid currentColor!important;outline-offset:4px}';
   function load(url) {
     bar.textContent = `${list.find((w) => file(w.href) === file(url))?.name ?? 'Case study'}`; steps[0].disabled = at < 1; steps[1].disabled = at >= past.length - 1;
     if (frame) { frame.style.opacity = 0; frame.contentWindow.location.replace(url); return; }

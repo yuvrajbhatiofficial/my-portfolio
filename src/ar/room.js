@@ -132,6 +132,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
 
   /* What a pointer is on: the exact thing, or the nearest one within reach. */
   function under(x, y, slack, was) {
+    const kw = !ask.on && slack && knobAt(x, y); if (kw) return { b: kw.knob, w: kw };
     const top = document.elementFromPoint(clamp(x, 1, W - 1), clamp(y, 1, H - 1)), hit = top?.closest?.('[data-hit]'), win = top?.closest?.('.win'); if (hit && box.contains(hit)) return { b: hit, w: wins[win?.dataset.win] };
     if (top?.tagName === 'IFRAME') { const w = wins[win.dataset.win], b = top.contentDocument?.elementFromPoint(...local(w, top, x, y))?.closest('a[href], button, [role=tab], [role=switch]'); return { b: b && !b.disabled ? b : null, w }; }
     let best = null, near = slack; const from = win ? [wins[win.dataset.win]] : Object.values(wins).filter(vis); for (const w of from) { if (ask.on && w !== ask) continue; for (const b of w.n.querySelectorAll('[data-hit]')) { const r = b.getBoundingClientRect(); if (!r.width || (w.mini && !b.matches('.lift'))) continue; const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) - (b === was ? 8 : 0); if (d < near) { near = d; best = { b, w }; } } }
@@ -144,17 +145,32 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     for (let e = node; e && e !== w.n; e = e.offsetParent) { l -= e.offsetLeft; u -= e.offsetTop; } return [l, u];
   }
 
-  /* ---- reading: a flat palm, a pinch, a finger or a drag all move the page, and it glides to a stop */
+  /* ---- reading: a pinch, a finger or a drag moves the page and it glides to a stop. The knob beside it does the same, steadier. */
   const flows = new Map(), can = (e) => e && (e.tagName === 'IFRAME' || e.scrollHeight > e.clientHeight + 4), pages = (w) => (w && vis(w) && !w.mini ? [...w.n.querySelectorAll('[data-scroll]')].find(can) : null);
   const pageAt = (x, y) => { const e = document.elementFromPoint(clamp(x, 1, W - 1), clamp(y, 1, H - 1))?.closest?.('[data-scroll]'); return can(e) ? e : null; };
   const push = (e, d) => { const o = flows.get(e) ?? { owe: 0, v: 0, rem: 0 }; o.owe += d; flows.set(e, o); };
   function glide(dt) {
     for (const [e, o] of flows) {
-      const held = hands.list.some((h) => h.rolling && h.page === e) || [...grips.values()].some((g) => g.flowing && g.page === e); let pay = o.owe * soft(dt, 24); o.owe -= pay; if (held) o.v += (pay / dt - o.v) * soft(dt, 14); else { pay += o.v * dt; o.v *= Math.exp(-dt * 3); }
+      const held = [...grips.values()].some((g) => g.flowing && g.page === e); let pay = o.owe * soft(dt, 24); o.owe -= pay; if (held) o.v += (pay / dt - o.v) * soft(dt, 14); else { pay += o.v * dt; o.v *= Math.exp(-dt * 3); }
       o.rem += pay; const n = Math.trunc(o.rem); o.rem -= n; if (n) { if (e.tagName === 'IFRAME') e.contentWindow?.scrollBy({ top: n, behavior: 'instant' }); else e.scrollTop += n; } if (!e.isConnected || (!held && Math.abs(o.v) < 6 && Math.abs(o.owe) < 0.5)) flows.delete(e);
     }
   }
-  const palmPage = (h) => pageAt(h.x, h.y) ?? mains().sort((a, b) => b.used - a.used).map(pages).find(Boolean);
+  /* A glass knob at the side of anything that scrolls. It shows when you point at the page or near it; hold it and pull. */
+  const extent = (e) => { const d = e.tagName === 'IFRAME' ? e.contentDocument?.scrollingElement : e; return d ? [d.scrollTop, Math.max(0, d.scrollHeight - d.clientHeight)] : [0, 0]; }, KNOB = 76;
+  let mouse = null;
+  function knobs(dt, now) {
+    const points = hands.list.map((h) => [h.x, h.y]); if (mouse) points.push(mouse);
+    for (const w of mains()) {
+      const e = pages(w), g = [...grips.values()].find((o) => o.knob && o.w === w); let k = w.knob; if (!e) { k?.classList.remove('near'); continue; } const [at, max] = extent(e); if (max < 8) { k?.classList.remove('near'); continue; }
+      if (!k) { k = w.knob = el('<button type="button" class="knob" data-hit tabindex="-1" aria-hidden="true"><i></i></button>'); w.n.append(k); }
+      if (g) { const dy = g.y - g.ky; if (Math.abs(dy) > (g.byHand ? 2.5 : 0)) g.ky += dy - Math.sign(dy) * (g.byHand ? 2.5 : 0); g.now += (clamp(g.top + (g.ky - g.y0) / g.run * max, 0, max) - g.now) * soft(dt, g.byHand ? 11 : 40); const t = Math.round(g.now); if (t !== at) { if (e.tagName === 'IFRAME') e.contentWindow.scrollTo({ top: t, behavior: 'instant' }); else e.scrollTop = t; } }
+      if (at !== k.at) { if (k.at !== undefined && k.of === e) k.until = now + 900; k.at = at; k.of = e; }
+      const r = e.getBoundingClientRect(), m = 64, near = !!g || now < k.until || points.some(([x, y]) => x > r.left - m / 2 && x < r.right + m && y > r.top - m / 2 && y < r.bottom + m / 2) || (box.classList.contains('reading') && w === wins.browser); k.classList.toggle('near', near); k.classList.toggle('held', !!g); if (!near) continue;
+      let x = e.offsetWidth, y = 10; for (let n = e; n && n !== w.n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } const h = e.offsetHeight - 20 - KNOB, t = `translate(${x - 34}px,${(y + at / max * h).toFixed(1)}px)`; k.run = h * r.height / e.offsetHeight; if (k.style.transform !== t) k.style.transform = t;
+    }
+  }
+  /* a hand points less exactly than a mouse, so the knob reaches out a little */
+  const knobAt = (x, y) => mains().find((w) => w.knob?.classList.contains('near') && !w.mini && (() => { const r = w.knob.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) < 22; })());
 
   /* ---- holding */
   const grips = new Map(); let dragged = false;
@@ -169,16 +185,16 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     const r = Math.log(g.s / Math.max(1, g.size)), push = Math.sign(r) * Math.max(0, Math.abs(r) - 0.14), d = clamp(g.d * Math.exp(push), 0.72, 1.7), a = toRoom(g.x, g.y, d); w.placed = w.moved = true; w.to = keep(w, a.map((v, i) => v + g.off[i]), 46);
   }
   function press(id, x, y, size, byHand, at) {
-    const g = { id, x, y, x0: x, y0: y, size, byHand, w: null, b: null }; grips.set(id, g); if (at?.w) { if (MAIN.includes(at.w.name) && !at.w.mini) use(at.w); else at.w.z = ++layer; g.page = at.w.mini ? null : pageAt(x, y); if (g.page) flows.delete(g.page); } if (at?.b && !at.b.disabled) { g.b = at.b; g.w = at.w; g.b.classList.add('down'); if (g.b.dataset.key && byHand) keys.node.hold(g.b.dataset.key); if ('scrub' in g.b.dataset) g.b.scrub(x); }
+    const g = { id, x, y, x0: x, y0: y, size, byHand, w: null, b: null }; grips.set(id, g); if (at?.w) { if (MAIN.includes(at.w.name) && !at.w.mini) use(at.w); else at.w.z = ++layer; g.page = at.w.mini ? null : pageAt(x, y); if (g.page) flows.delete(g.page); } if (at?.b?.matches('.knob')) { const [top] = extent(g.page = pages(at.w)); flows.delete(g.page); Object.assign(g, { knob: true, w: at.w, b: null, top, now: top, ky: y, run: at.b.run || 200 }); } else if (at?.b && !at.b.disabled) { g.b = at.b; g.w = at.w; g.b.classList.add('down'); if (g.b.dataset.key && byHand) keys.node.hold(g.b.dataset.key); if ('scrub' in g.b.dataset) g.b.scrub(x); }
     else if (at?.w) { if (byHand && !g.page) hold(g, at.w); else g.w = at.w; } else if (playing && play?.over(x, y, byHand ? 60 : 24) && !play.grip) { g.ball = true; play.grab(g); } return g;
   }
   function move(g, x, y, size) {
-    g.x = x; g.y = y; g.size = size; if (g.ball) return; if (g.drag) { pull(g); return; } if (g.flowing) { push(g.page, g.ly - y); g.ly = y; return; } if (!g.w) return; if (g.b && 'scrub' in g.b.dataset) { g.b.scrub(x); return; }
+    g.x = x; g.y = y; g.size = size; if (g.ball || g.knob) return; if (g.drag) { pull(g); return; } if (g.flowing) { push(g.page, g.ly - y); g.ly = y; return; } if (!g.w) return; if (g.b && 'scrub' in g.b.dataset) { g.b.scrub(x); return; }
     if (g.page) { if (Math.abs(y - g.y0) > (g.byHand ? 20 : 8)) { g.flowing = true; g.ly = y; g.b?.classList.remove('down'); g.b = null; did('scroll'); } return; }
     if (Math.hypot(x - g.x0, y - g.y0) > (g.b?.dataset.key ? 60 : g.byHand ? 34 : 9)) { keys.node.free(); hold(g, g.w); }
   }
   function lift(id, lost) {
-    const g = grips.get(id); if (!g) return; grips.delete(id); keys.node.free(); if (g.ball) { play.drop(); return; } if (g.flowing) return;
+    const g = grips.get(id); if (!g) return; grips.delete(id); keys.node.free(); if (g.ball) { play.drop(); return; } if (g.knob) { if (Math.abs(g.y - g.y0) > 12) did('scroll'); return; } if (g.flowing) return;
     if (g.drag) { const w = g.w; w.held--; if (!w.held) { w.to = keep(w, w.to); if (w === keys && Math.hypot(...rest(keys).map((v, i) => v - w.to[i])) * f < 90) dock(); else if (w === wins.contact && keys.on && !keys.placed) dock(); else if (w === keys || w === wins.contact) level2(w); did('move'); } return; }
     if (g.b) { if (g.w === ask && performance.now() - ask.since < 700) lost = true; g.b.classList.remove('down'); if (!lost && g.byHand && g.b.isConnected) { poke(g.b, true); did('choose'); } }
   }
@@ -187,10 +203,11 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   function level2(w) { const o = w === keys ? wins.contact : keys; if (!keys.on || !o.on) return; const [ax, ay, aw, ah] = rect(w), [bx, by, bw, bh] = rect(o), y = ah + bh + 34 - Math.abs(ay - by), x = aw + bw + 16 - Math.abs(ax - bx); if (x <= 0 || y <= 0) return; const d = -w.to[2], side = x < y ? spot(ax + (Math.sign(ax - bx) || 1) * x, ay, d) : spot(ax, ay + (Math.sign(ay - by) || 1) * y, d); w.to = keep(w, side); }
 
   const surface = box;
-  surface.addEventListener('pointerdown', (e) => { if (e.button || e.target.closest('.top')) return; dragged = false; const b = e.target.closest('[data-hit]'), n = e.target.closest('.win'); press(`p${e.pointerId}`, e.clientX, e.clientY, 100, false, n ? { b, w: wins[n.dataset.win] } : null); });
+  box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY]; });
+  surface.addEventListener('pointerdown', (e) => { if (e.target.closest('.knob')) { e.preventDefault(); e.target.closest('.knob').setPointerCapture(e.pointerId); } if (e.button || e.target.closest('.top')) return; dragged = false; const b = e.target.closest('[data-hit]'), n = e.target.closest('.win'); press(`p${e.pointerId}`, e.clientX, e.clientY, 100, false, n ? { b, w: wins[n.dataset.win] } : null); });
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
   function onMove(e) { const g = grips.get(`p${e.pointerId}`); if (g) { const was = g.drag; move(g, e.clientX, e.clientY, g.size); if (g.drag && !was) box.classList.add('moving'); } }
-  function onUp(e) { const g = grips.get(`p${e.pointerId}`); if (!g) return; dragged = !!(g.drag || g.flowing); lift(g.id, e.type === 'pointercancel'); box.classList.remove('moving'); if (dragged) setTimeout(() => { dragged = false; }, 60); }
+  function onUp(e) { const g = grips.get(`p${e.pointerId}`); if (!g) return; dragged = !!(g.drag || g.flowing || g.knob); lift(g.id, e.type === 'pointercancel'); box.classList.remove('moving'); if (dragged) setTimeout(() => { dragged = false; }, 60); }
   box.addEventListener('wheel', (e) => { if (can(e.target.closest?.('[data-scroll]'))) return; e.preventDefault(); const n = e.target.closest?.('.win'), w = n && wins[n.dataset.win]; if (w) { w.zoom = clamp(w.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 1.5); w.to = keep(w, w.to); } }, { passive: false });
   box.addEventListener('dragstart', (e) => e.preventDefault());
 
@@ -199,7 +216,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
 
   /* ---- a line of help, only until it has been done once */
   let started = false, done = new Set(), note = null, noteTo = 0;
-  const steps = () => (tracking ? [...(wins.browser.on && done.has('hand') ? [['scroll', 'Flat hand, move up or down to read']] : []), ['hand', back() ? 'Reach out in front of you' : 'Raise your hand'], ['choose', 'Point, then pinch to choose'], ['move', 'Hold a pinch to move']] : []);
+  const steps = () => (tracking ? [...(done.has('hand') && mains().some((w) => w.knob?.classList.contains('near')) ? [['scroll', 'Pinch the round knob and pull it to scroll']] : []), ['hand', back() ? 'Reach out in front of you' : 'Raise your hand'], ['choose', 'Point, then pinch to choose'], ['move', 'Hold a pinch to move']] : []);
   const tell = () => { const t = !started ? null : note && performance.now() < noteTo ? note : steps().find(([k]) => !done.has(k))?.[1]; say.hidden = !t; if (t && say.textContent !== t) say.textContent = t; };
   const flash = (t, s = 4) => { note = t; noteTo = performance.now() + s * 1000; tell(); }; const did = (k) => { if (!done.has(k)) { done.add(k); tell(); } };
 
@@ -279,11 +296,11 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   function feel(dt) {
     hands.sweep(performance.now() / 1000); const hot = new Set();
     for (const h of hands.list) {
-      const id = `h${h.id}`, flat = h.palm && !grips.get(id)?.drag && !grips.get(id)?.ball; if (flat) { lift(id, true); if (h.page === undefined) { h.page = palmPage(h) ?? null; h.y0 = h.cy; if (h.page) flows.delete(h.page); } if (h.page) { if (!h.rolling && Math.abs(h.cy - h.y0) > 14) { h.rolling = true; h.ly = h.cy; did('scroll'); } if (h.rolling) { push(h.page, (h.ly - h.cy) * 2.4); h.ly = h.cy; } } h.at = null; h.read = -1; } else if (h.page !== undefined) { h.page = undefined; h.rolling = false; }
-      const g = grips.get(id); const fresh = h.read !== h.seen; h.read = h.seen; if (fresh && !flat && (!g || g.b)) h.at = under(h.x, h.y, 34, h.at?.b); h.sx = (h.sx ?? h.x) + (h.x - (h.sx ?? h.x)) * soft(dt, 30); h.sy = (h.sy ?? h.y) + (h.y - (h.sy ?? h.y)) * soft(dt, 30);
-      if (flat) { /* reading, not choosing */ } else if (h.pinch && !g && !h.was) { const [, x, y] = h.past[0]; press(id, h.x, h.y, h.size, true, under(x, y, 34, h.at?.b)); } else if (h.pinch && g) move(g, h.x, h.y, h.size); else if (!h.pinch && g) lift(id); h.was = h.pinch;
+      const id = `h${h.id}`;
+      const g = grips.get(id); const fresh = h.read !== h.seen; h.read = h.seen; if (fresh && (!g || g.b)) h.at = under(h.x, h.y, 34, h.at?.b); h.sx = (h.sx ?? h.x) + (h.x - (h.sx ?? h.x)) * soft(dt, 30); h.sy = (h.sy ?? h.y) + (h.y - (h.sy ?? h.y)) * soft(dt, 30);
+      if (h.pinch && !g && !h.was) { const [, x, y] = h.past[0]; press(id, h.x, h.y, h.size, true, under(x, y, 34, h.at?.b)); } else if (h.pinch && g) move(g, h.x, h.y, h.size); else if (!h.pinch && g) lift(id); h.was = h.pinch;
       if (h.at?.b && !grips.get(id)?.drag) hot.add(h.at.b); if (h.at?.b?.dataset && 'scrub' in h.at.b.dataset) h.at.b.scrub(h.x);
-      let m = marks.get(id); if (!m) { m = el('<i></i>'); dots.append(m); marks.set(id, m); } const o = clamp((h.tight - 0.25) / 0.6, 0, 1); m.style.transform = `translate(${h.sx.toFixed(1)}px,${h.sy.toFixed(1)}px) scale(${h.pinch ? 0.55 : 0.8 + o * 0.35})`; m.classList.toggle('on', h.pinch); m.classList.toggle('flat', flat && !!h.page);
+      let m = marks.get(id); if (!m) { m = el('<i></i>'); dots.append(m); marks.set(id, m); } const o = clamp((h.tight - 0.25) / 0.6, 0, 1); m.style.transform = `translate(${h.sx.toFixed(1)}px,${h.sy.toFixed(1)}px) scale(${h.pinch ? 0.55 : 0.8 + o * 0.35})`; m.classList.toggle('on', h.pinch);
     }
     for (const id of [...grips.keys()]) if (id[0] === 'h' && !hands.list.some((h) => `h${h.id}` === id)) lift(id, true);
     for (const [id, m] of marks) if (!hands.list.some((h) => `h${h.id}` === id)) { m.remove(); marks.delete(id); }
@@ -306,7 +323,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     }
   }
   function tick(now) {
-    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; look(); steer(dt); feel(dt); glide(dt); place(dt); wait(now, dt); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
+    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; look(); steer(dt); feel(dt); glide(dt); knobs(dt, now); place(dt); wait(now, dt); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
     if (Math.abs(room - bright) > 0.004) { room += (bright - room) * soft(dt, 2); const v = (0.95 - 0.5 * clamp((room - 0.12) / 0.55, 0, 1)).toFixed(2); if (v !== dimmed) box.style.setProperty('--dim', dimmed = v); } if (note && now > noteTo) { note = null; tell(); }
   }
 
