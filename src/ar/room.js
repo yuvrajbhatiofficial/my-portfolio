@@ -15,7 +15,7 @@ const ME = [0, 0, 0, 1];
 export function openRoom({ stream, motion, handheld, content, onClose }) {
   const touch = handheld || matchMedia('(pointer: coarse)').matches;
   const box = el(`<dialog class="room" autofocus tabindex="-1" aria-label="Augmented reality room">
-    <video playsinline muted autoplay></video><canvas class="three" aria-hidden="true"></canvas><div class="dots" aria-hidden="true"></div>
+    <video playsinline muted autoplay></video><canvas class="sight" aria-hidden="true"></canvas><canvas class="three" aria-hidden="true"></canvas><div class="dots" aria-hidden="true"></div>
     <div class="top"><button type="button" class="round" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="say" role="status" hidden></p></div>
   </dialog>`);
   document.body.append(box); box.showModal(); box.focus();
@@ -25,7 +25,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   const dim = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); dim.canvas.width = dim.canvas.height = 8;
 
   let upright = false, dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, play = null, playing = false, wanted = null, layer = 20;
-  const hands = new Hands(), back = () => handheld;
+  const hands = new Hands(), back = () => handheld, apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
   /* ---- windows */
   const wins = {};
@@ -262,7 +262,6 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   /* ---- hands */
   function startHands() {
     /* iPhone and iPad can stall for a long time preparing the graphics version, so they use the processor */
-    const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     worker = new Worker(new URL('./hands.worker.js', import.meta.url), { type: 'module' });
     const lost = () => { if (!live) return; tracking = false; worker?.terminate(); worker = null; ready(true); flash(`Hand tracking did not load. ${other}`, 5); };
     worker.onerror = lost;
@@ -290,6 +289,12 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh), m = mirror ? -1 : 1;
     hands.update(list.map(({ image, world: w }) => ({ pts: image.map(([x, y, z]) => [W / 2 + (x - 0.5) * vw * k * m, H / 2 + (y - 0.5) * vh * k, z * vw * k]), world: w.map(([x, y, z]) => [x * m, y, z]) })), performance.now() / 1000, back(), mapped);
     if (list.length && started) did('hand');
+  }
+  /* On iPhone and iPad the video itself can stay invisible while its frames arrive (hands were tracked over an empty room), so there each frame is drawn onto a canvas, the same way the tracker gets them. */
+  const sight = $('.sight'), paint = apple ? sight.getContext('2d') : null; let drawn = -1, clear = 0; if (!apple) sight.remove();
+  function see() {
+    if (!paint || !cam || video.readyState < 2 || !video.videoWidth || video.currentTime === drawn) return; drawn = video.currentTime;
+    const w = video.videoWidth, h = video.videoHeight; if (sight.width !== w || sight.height !== h) { sight.width = w; sight.height = h; } clear = calm ? 1 : Math.min(1, clear + 0.06); paint.globalAlpha = clear; paint.drawImage(video, 0, 0, w, h);
   }
   function look() {
     if (!cam || video.readyState < 2 || video.currentTime === shot || (busy && tracking)) return; shot = video.currentTime;
@@ -329,7 +334,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     }
   }
   function tick(now) {
-    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; look(); steer(dt); feel(dt); glide(dt); knobs(dt, now); place(dt); wait(now, dt); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
+    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; see(); look(); steer(dt); feel(dt); glide(dt); knobs(dt, now); place(dt); wait(now, dt); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
     if (Math.abs(room - bright) > 0.004) { room += (bright - room) * soft(dt, 2); const v = (0.95 - 0.5 * clamp((room - 0.12) / 0.55, 0, 1)).toFixed(2); if (v !== dimmed) box.style.setProperty('--dim', dimmed = v); } if (note && now > noteTo) { note = null; tell(); }
   }
 
