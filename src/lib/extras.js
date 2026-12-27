@@ -28,7 +28,8 @@ export function weigh(el) {
 }
 
 /** The old site's EmailJS account, called directly, without its library. */
-export function contact(form) {
+/* Both contact forms, on the page and in AR, send through here. */
+export function sender(form) {
   const say = form.querySelector('[role=status]'), send = form.querySelector('[type=submit]');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -43,6 +44,10 @@ export function contact(form) {
     } catch { say.textContent = 'That did not send. Email me at yuvrajbhatiofficial@gmail.com instead.'; }
     send.disabled = false; send.textContent = 'Send message';
   });
+}
+
+export function contact(form) {
+  sender(form);
   document.querySelector('[data-copy-mail]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget, was = b.textContent;
     try { await navigator.clipboard.writeText('yuvrajbhatiofficial@gmail.com'); b.textContent = 'Copied'; } catch { location.href = 'mailto:yuvrajbhatiofficial@gmail.com'; }

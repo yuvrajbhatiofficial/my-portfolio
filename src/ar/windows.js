@@ -1,0 +1,84 @@
+/* What is inside each glass window. Plain page elements, so text stays sharp, links are links and the form is a form. */
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+export const ICON = {
+  platoria: svg('<circle cx="7" cy="7" r="3.4"/><circle cx="17" cy="7" r="3.4"/><circle cx="7" cy="17" r="3.4"/><circle class="dot" cx="17" cy="17" r="2.6"/>'),
+  apps: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  work: svg('<path d="M12 6.5C10 5 7 4.5 3.5 4.8v13.4c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.700V4.800C17 4.5 14 5 12 6.500zM12 6.500v13.4"/>'),
+  play: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500v17M6 6c3 3.4 3 8.6 0 12M18 6c-3 3.4-3 8.6 0 12"/>'),
+  contact: svg('<path d="M4 6.500A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.500v7a2.5 2.5 0 0 1-2.5 2.500H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.500z"/>'),
+};
+const link = (href, text, cls = 'pill') => `<a class="${cls}" data-hit href="${href}" target="_blank" rel="noopener">${text}</a>`;
+const seg = (name, items) => `<div class="seg3" role="group" aria-label="${name}">${items.map(([k, t], i) => `<button type="button" data-hit data-k="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
+
+/* Platoria's analytics screen, with the sample café from its own website */
+function platoria() {
+  const shape = [259, 120, 227, 149, 177, 228, 276, 304, 86, 207, 193, 136, 129, 259, 227, 237, 123, 105, 170, 197, 299, 180, 220, 146, 180, 128, 158, 246, 221, 242], sum = shape.reduce((a, b) => a + b);
+  const revenue = shape.map((v) => Math.round(v / sum * 551919)); revenue[29] += 551919 - revenue.reduce((a, b) => a + b); const orders = revenue.map((v, i) => Math.round(v / (852 * (1 + 0.07 * Math.sin(i * 1.9))))); orders[29] += 648 - orders.reduce((a, b) => a + b);
+  const day = (i) => new Date(2026, 10, 15 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), inr = (v) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+  const n = el(`<section class="glas plat" aria-label="Platoria analytics">
+    <header><div><h2>Platoria</h2><p>Analytics for a sample café</p></div>${seg('Period', [['30', '30 days'], ['7', '7 days']])}${link('https://platoria.in', 'Visit')}</header>
+    <div class="tile trend"><div class="top3"><div><p>Performance trend</p><strong></strong><em></em></div>${seg('Measure', [['r', 'Revenue'], ['o', 'Orders'], ['a', 'Avg order']])}</div><div class="bars" data-hit data-scrub role="img" aria-label="Daily bars"></div><div class="days"><span></span><span></span></div></div>
+    <div class="tile"><p>Total orders</p><strong data-o></strong></div><div class="tile"><p>Average order</p><strong data-a></strong></div>
+    <div class="tile seats"><p>Tables</p><strong></strong><div></div></div>
+    <div class="tile live"><p>Live orders</p><ul></ul></div></section>`);
+  const $ = (s) => n.querySelector(s), bars = $('.bars'), big = $('.trend strong'), note = $('.trend em'); let span = 30, kind = 'r', at = -1;
+  const val = (i) => (kind === 'r' ? revenue[i] : kind === 'o' ? orders[i] : revenue[i] / orders[i]), show = (v) => (kind === 'o' ? String(Math.round(v)) : inr(v)), add = (a) => a.slice(30 - span).reduce((x, y) => x + y);
+  function draw() {
+    const from = 30 - span, list = Array.from({ length: span }, (_, i) => val(from + i)), top = Math.max(...list); if (bars.children.length !== span) bars.replaceChildren(...list.map(() => document.createElement('i')));
+    list.forEach((v, i) => { bars.children[i].style.height = `${v / top * 100}%`; bars.children[i].classList.toggle('on', i === at); });
+    const r = add(revenue), o = add(orders), total = kind === 'r' ? r : kind === 'o' ? o : r / o; big.textContent = at < 0 ? show(total) : show(list[at]); note.textContent = at < 0 ? (span === 30 && kind === 'r' ? '+11.8% on the 30 days before' : `Last ${span} days`) : day(from + at); note.classList.toggle('up', at < 0 && span === 30 && kind === 'r');
+    $('[data-o]').textContent = o; $('[data-a]').textContent = inr(r / o); const [a, b] = n.querySelectorAll('.days span'); a.textContent = day(from); b.textContent = day(29);
+  }
+  n.addEventListener('click', (e) => { const b = e.target.closest('.seg3 button'); if (b) { for (const o of b.parentNode.children) o.setAttribute('aria-pressed', o === b); if (b.dataset.k > '0' && b.dataset.k < 'a') span = +b.dataset.k; else kind = b.dataset.k; at = -1; draw(); } const row = e.target.closest('.live button'); if (row) { row.setAttribute('aria-pressed', row.getAttribute('aria-pressed') !== 'true'); row.lastElementChild.textContent = row.getAttribute('aria-pressed') === 'true' ? 'Ready' : 'In kitchen'; seats(); } });
+  /* point at a day, or pinch and slide along the days */
+  bars.scrub = (x) => { const r = bars.getBoundingClientRect(), i = x === null ? -1 : Math.min(span - 1, Math.max(0, Math.floor((x - r.left) / r.width * span))); if (i !== at) { at = i; draw(); } };
+  bars.addEventListener('pointermove', (e) => bars.scrub(e.clientX)); bars.addEventListener('pointerleave', () => bars.scrub(null));
+  $('.live ul').innerHTML = [['#654', 'T8', 797], ['#652', 'T1', 1056], ['#650', 'T11', 577]].map(([id, t, v]) => `<li><button type="button" data-hit aria-pressed="false"><b>${t}</b><span>${id}</span><span>${inr(v)}</span><em>In kitchen</em></button></li>`).join('');
+  const seats = () => { const free = n.querySelectorAll('.live [aria-pressed=true]').length, busy = 7 - free; $('.seats strong').textContent = `${busy} of 12`; $('.seats div').innerHTML = Array.from({ length: 12 }, (_, i) => `<i class="${i < busy ? 'on' : ''}"></i>`).join(''); };
+  seats(); draw(); return n;
+}
+
+function apps(list) {
+  const n = el(`<section class="glas apps3" aria-label="Apps"><header><div><h2>Apps</h2><p>Seven small ones. Your data stays yours.</p></div></header><div class="grid3">${list.map((a, i) => `<button type="button" data-hit aria-pressed="${!i}"><img src="${a.icon}" alt="" width="72" height="72"><span>${a.name}</span></button>`).join('')}</div><div class="tile pick"><div><strong></strong><p></p></div>${link('#', 'Get now', 'pill lit')}</div></section>`);
+  const set = (i) => { n.querySelectorAll('.grid3 button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); n.querySelector('strong').textContent = list[i].name; n.querySelector('.pick p').textContent = list[i].line; n.querySelector('.pick a').href = list[i].href; };
+  n.querySelectorAll('.grid3 button').forEach((b, i) => b.addEventListener('click', () => set(i))); set(0); return n;
+}
+
+const work = (list) => el(`<section class="glas work3" aria-label="Work"><header><div><h2>Work</h2><p>The stories behind the builds.</p></div></header><ul>${list.map((w) => `<li><a class="tile" data-hit href="${w.href}" target="_blank" rel="noopener"><strong>${w.name}</strong><span>${w.line}</span></a></li>`).join('')}</ul></section>`);
+
+function about(me, facts) {
+  const n = el(`<section class="glas me3" aria-label="About"><div class="mug"><img alt="Yuvraj" src="${me}"></div><div><h2>Yuvraj Singh Bhati</h2><p>I design, build and ship products.</p><button type="button" class="tile" data-hit><strong></strong><span></span><i></i></button><div class="row3">${link('https://www.linkedin.com/in/yuvraj-singh-bhati-57528928a/', 'LinkedIn')}${link('https://x.com/_Yuvraj_Bhati_', 'X')}${link('https://github.com/yuvrajbhatiofficial', 'GitHub')}</div></div></section>`);
+  let i = -1; const b = n.querySelector('button'), next = () => { i = (i + 1) % facts.length; b.querySelector('strong').textContent = facts[i][0]; b.querySelector('span').textContent = facts[i][1]; b.querySelector('i').style.width = `${(i + 1) / facts.length * 100}%`; }; b.addEventListener('click', next); next(); return n;
+}
+
+const contact = () => el(`<section class="glas talk3" aria-label="Contact"><header><div><h2>Got something to build?</h2></div></header><form novalidate>
+  <label>Name<input data-hit name="user_name" inputmode="none" autocomplete="off" placeholder="Your name" required></label><label>Email<input data-hit name="user_email" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your email" required></label>
+  <label class="wide">Message<textarea data-hit name="message" inputmode="none" rows="3" placeholder="What are we making?" required></textarea></label><p role="status"></p><button class="pill lit" data-hit type="submit">Send message</button></form></section>`);
+
+export function build({ apps: a, work: w, me, facts }) { return { platoria: platoria(), apps: apps(a), work: work(w), about: about(me, facts), contact: contact() }; }
+
+/* The keyboard types into whichever field is chosen. */
+export function keyboard(done) {
+  const n = el('<section class="glas typer" aria-label="Keyboard"></section>'); let field = null, shift = false, nums = false, timer = 0;
+  const ABC = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], NUM = ['1234567890', '-/:;()&@"', '.,?!\'+%'];
+  const key = (k, t, cls = '') => `<button type="button" tabindex="-1" data-hit data-key="${k.replace(/"/g, '&quot;')}" class="${cls}" aria-label="${{ '⌫': 'Delete', '⇧': 'Shift', ' ': 'Space' }[k] ?? k.replace(/"/g, 'Quote')}">${t}</button>`;
+  const put = (s) => { const [a, b] = [field.selectionStart ?? field.value.length, field.selectionEnd ?? field.value.length]; field.setRangeText(s, a, b, 'end'); field.dispatchEvent(new Event('input', { bubbles: true })); };
+  function draw() {
+    const mail = field?.name === 'user_email', rows = nums ? NUM : ABC, up = (c) => (shift && !nums ? c.toUpperCase() : c), many = field?.tagName === 'TEXTAREA';
+    n.innerHTML = rows.map((r, i) => `<div>${i === 2 ? key('⇧', svg('<path d="M12 4.5 4.5 12H8.500v6.500h7V12h4z"/>'), `side${shift && !nums ? ' on' : ''}`) : ''}${[...r].map((c) => key(up(c), up(c))).join('')}${i === 2 ? key('⌫', svg('<path d="M9 6h9.500A1.5 1.5 0 0 1 20 7.500v9a1.5 1.5 0 0 1-1.5 1.500H9l-5.5-6zM11.5 9.500l4.5 5M16 9.500l-4.5 5"/>'), 'side') : ''}</div>`).join('') + `<div>${key('123', nums ? 'ABC' : '123', 'side')}${mail ? key('@', '@') + key('gmail', '@gmail.com', 'wide2') + key('.com', '.com', 'side') : key(' ', '', 'space') + (many ? key('\n', 'Return', 'side') : key('.', '.'))}${key('next', many ? 'Done' : 'Next', 'side lit')}</div>`;
+  }
+  const caps = () => { const b = field && field.name !== 'user_email' && /(^|[.!?]\s+|\n)$/.test(field.value.slice(0, field.selectionStart ?? 0)) || (field?.name === 'user_name' && /\s$/.test(field.value)); if (b !== shift && !nums) { shift = b; draw(); } };
+  n.press = (k) => {
+    if (!field) return; field.focus({ preventScroll: true });
+    if (k === '⇧') { shift = !shift; draw(); return; } if (k === '123') { nums = !nums; draw(); return; }
+    if (k === 'next') { done(field); return; }
+    if (k === '⌫') { const a = field.selectionStart, b = field.selectionEnd; field.setRangeText('', a === b ? Math.max(0, a - 1) : a, b, 'end'); field.dispatchEvent(new Event('input', { bubbles: true })); } else put(k === 'gmail' ? '@gmail.com' : k);
+    caps();
+  };
+  n.aim = (f) => { if (f === field) return; field = f; nums = false; shift = false; draw(); caps(); };
+  /* holding delete keeps deleting */
+  n.hold = (k) => { clearInterval(timer); if (k === '⌫') { const t = performance.now(); timer = setInterval(() => { if (performance.now() - t > 450) n.press(k); }, 90); } }; n.free = () => clearInterval(timer);
+  n.addEventListener('mousedown', (e) => e.preventDefault()); n.addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) n.press(b.dataset.key); }); n.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-key]'); if (b) n.hold(b.dataset.key); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) n.addEventListener(t, n.free);
+  return n;
+}

@@ -239,11 +239,3 @@ footer { margin-top: 10svh; display: grid; gap: 1rem; justify-items: center; } f
 .ar .busy .btn, .ar.busy .btn { opacity: 0.5; pointer-events: none; } .ar [role='status']:empty { display: none; }
 @media (max-height: 32rem) { .ar { grid-template-rows: auto minmax(6rem, 1fr) auto auto; gap: 0.4rem; padding-top: 0.75rem; } .ar .lead { display: none; } }
 
-.room { --bg: #000; --fg: #fff; color-scheme: dark; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: radial-gradient(75% 85% at 50% 42%, #8a8a8a, #2b2b2b 55%, #050505); overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
-.room:focus-visible { outline: none; } .room[open] { animation: pane 0.5s var(--ease); } .room::backdrop { background: #000; }
-.room video, .room > canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .room video { object-fit: cover; opacity: 0; transition: opacity 0.8s; } .room.seeing video { opacity: 1; } .room.mirror video { scale: -1 1; }
-.room .three { pointer-events: none; } .room .ink { touch-action: none; }
-.room .top { position: absolute; top: max(1rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right)); display: flex; justify-content: space-between; pointer-events: none; }
-.room .top button { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; pointer-events: auto; color: #fff; } .room .top svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.room .foot { position: absolute; left: 1rem; right: 1rem; bottom: max(1.25rem, env(safe-area-inset-bottom)); display: grid; gap: 0.6rem; justify-items: center; pointer-events: none; }
-.room .say { padding: 0.75rem 1.4rem; font-size: 1.0625rem; font-weight: 560; letter-spacing: -0.01em; } .room .card { display: flex; align-items: center; gap: 0.8rem; padding: 0.4rem 0.4rem 0.4rem 0.6rem; pointer-events: auto; } .room .card img { width: 2.4rem; height: 2.4rem; border-radius: 0.6rem; }

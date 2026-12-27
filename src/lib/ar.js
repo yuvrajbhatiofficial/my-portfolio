@@ -18,9 +18,13 @@ export function ar(section) {
     }
     section.classList.add('busy'); line.textContent = '';
     try {
-      const { openRoom } = await import('../ar/room.js'); const pick = isDark() ? '.on-dark' : '.on-light';
-      const apps = rows.map((li) => ({ name: li.querySelector('h3').textContent, href: li.querySelector('a').href, icon: li.querySelector('.tag img').src, shot: li.querySelector(pick).src }));
-      room = openRoom({ stream, motion, facing, apps, me: document.querySelector('.me'), onClose: () => { room = null; go.focus({ preventScroll: true }); } });
+      const { openRoom } = await import('../ar/room.js'); const say = (n, q) => n.querySelector(q).textContent.trim();
+      const content = {
+        apps: rows.map((li) => ({ name: say(li, 'h3'), line: say(li, '.tag p'), href: li.querySelector('a').href, icon: li.querySelector('.tag img').src })),
+        work: [...document.querySelectorAll('#stories .big a')].map((a) => ({ name: say(a, 'b'), line: say(a, 'span'), href: a.href })),
+        facts: [...document.querySelectorAll('.about .scene')].map((n) => [say(n, 'h3'), say(n, 'p')]), me: document.querySelector('.me').src,
+      };
+      room = openRoom({ stream, motion, facing, content, onClose: () => { room = null; go.focus({ preventScroll: true }); } });
     } catch (e) { console.warn(e); room = null; stream?.then((s) => s.getTracks().forEach((t) => t.stop()), () => {}); line.textContent = 'This browser cannot open the 3D room.'; }
     section.classList.remove('busy');
   }
