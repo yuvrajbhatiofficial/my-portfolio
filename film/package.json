@@ -1,0 +1,1 @@
+{"private":true,"dependencies":{"@remotion/bundler":"^4.0.551","@remotion/cli":"^4.0.551","@remotion/renderer":"^4.0.551","@webxr-input-profiles/assets":"^1.0.20","react":"^18.3.1","react-dom":"^18.3.1","remotion":"^4.0.551","three":"^0.170.0"}}

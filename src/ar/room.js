@@ -56,14 +56,17 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
 
   /* Where things rest when nobody has moved them. */
   const spot = (x, y, d = 1) => [(x - W / 2) / f * d, -(y - H / 2) / f * d, -d];
+  /* The nav bar hangs at the top on a computer, where the hand is already up in front of the camera, and at the bottom on a phone, near the thumb. */
+  const high = !handheld; let roof = 0; box.classList.toggle('high', high);
   function layout() {
     if (nav.on !== (started && !keys.on)) show(nav, !nav.on);
     for (const w of Object.values(wins)) if (vis(w)) { w.w = w.n.offsetWidth; w.h = w.n.offsetHeight; }
     const big = clamp(Math.min(W / 1360, H / 800), 1, 1.9), top = H < 520 ? 12 : 72 * Math.min(big, 1.3), navH = nav.h * big + (H < 480 ? 14 : 30), set = (w, x, y, k) => { w.kTo = k; if (!w.placed) w.to = spot(x, y); };
-    set(nav, W / 2, H - nav.h * big / 2 - Math.max(12, H * 0.022), Math.min(big, (W - 16) / nav.w));
-    const bar = 34 * big;
-    for (const w of [wins.ask, wins.load]) { if (!w?.on) continue; const room = H - top - (nav.on ? navH : 16) - bar, k = Math.min(big, room / w.h, (W - (H < 520 ? 136 : 16)) / w.w); set(w, W / 2, top + room / 2, k); }
-    if (!isKeys()) { for (const w of mains()) tuck(w, playing); if (!playing) arrange(top, H - (nav.on ? navH : 16), bar, big); }
+    const nk = Math.min(big, (W - 16) / nav.w), nh = nav.h * nk, gap = Math.max(12, H * 0.022), under = high ? (W / 2 - nav.w * nk / 2 < 78 ? 70 : gap) : 0;
+    set(nav, W / 2, high ? under + nh / 2 : H - nav.h * big / 2 - gap, nk); roof = high && nav.on && !nav.placed ? under + nh + (H < 520 ? 8 : 20) : 0;
+    const bar = 34 * big, from = roof || top, to = high ? H - (H < 520 ? 10 : 62) : H - (nav.on ? navH : 16);
+    for (const w of [wins.ask, wins.load]) { if (!w?.on) continue; const room = to - from - bar, k = Math.min(big, room / w.h, (W - (H < 520 ? 136 : 16)) / w.w); set(w, W / 2, from + room / 2, k); }
+    if (!isKeys()) { for (const w of mains()) tuck(w, playing); if (!playing) arrange(from, to, bar, big); }
     else {
       const c = wins.contact; mini(c, false); tuck(c, false); const need = c.h + keys.h + bar * 2, free = H - top - 12, k = Math.min(big, free / need), side = Math.min(1, (H - 24 - bar) / Math.max(c.h, keys.h), (W - 110) / (c.w + keys.w)), wide = W > H * 1.25 && k < 0.8 && side > k;
       if (wide) { const s = side; set(c, 12 + c.w * s / 2 + (W - 36 - (c.w + keys.w) * s) / 2, (H - bar) / 2, s); set(keys, W - 12 - keys.w * s / 2 - (W - 36 - (c.w + keys.w) * s) / 2, (H - bar) / 2, s); }
@@ -102,7 +105,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   function dock() { const c = wins.contact, s = -1 / c.to[2], gap = 38 * Math.max(1, c.kTo), y = (v) => H / 2 - v[1] * s * f, x = W / 2 + c.to[0] * s * f, half = c.h * c.kTo * c.zoom * s / 2, kh = keys.h * keys.kTo * keys.zoom * s; let cy = y(c.to), ky = cy + half + gap * s + kh / 2; const low = ky + kh / 2 - (H - 14); if (low > 0) { cy -= low; ky -= low; c.to = spot(x, cy, 1 / s); } keys.to = spot(x, ky, 1 / s); keys.placed = false; keys.docked = true; }
   /* Never let a window rest where it cannot be read or reached. */
   function keep(w, p, give = 0) {
-    const d = clamp(-p[2], 0.72, 1.7), s = f / d, hw = w.w * w.kTo * w.zoom / d / 2, hh = w.h * w.kTo * w.zoom / d / 2 * (1 + Math.min(0.14, Math.abs(p[0]) * 0.2)), lx = Math.max(W / 2 - hw * 0.65, W / 2 - hw - 8 > 0 ? W / 2 - hw - 8 : 0) + give, top = 10 + hh * (hh * 2 > H - 90 ? 0.6 : 1), low = H - (w === nav || isKeys() || !nav.on || nav.placed ? 34 : nav.h * nav.kTo + 44) - hh * (hh * 2 > H - 90 ? 0.6 : 1);
+    const d = clamp(-p[2], 0.72, 1.7), s = f / d, hw = w.w * w.kTo * w.zoom / d / 2, hh = w.h * w.kTo * w.zoom / d / 2 * (1 + Math.min(0.14, Math.abs(p[0]) * 0.2)), lx = Math.max(W / 2 - hw * 0.65, W / 2 - hw - 8 > 0 ? W / 2 - hw - 8 : 0) + give, top = (w === nav || isKeys() || !roof ? 10 : roof - 6) + hh * (hh * 2 > H - 90 ? 0.6 : 1), low = H - (high || w === nav || isKeys() || !nav.on || nav.placed ? 34 : nav.h * nav.kTo + 44) - hh * (hh * 2 > H - 90 ? 0.6 : 1);
     const x = clamp(p[0] / d * f, -lx, lx), y = clamp(H / 2 - p[1] / d * f, Math.min(top, low) - give, Math.max(top, low) + give); return [x / s, (H / 2 - y) / s, -d];
   }
 

@@ -1,0 +1,75 @@
+{
+ "apps": [
+  {
+   "name": "Learning Cards",
+   "line": "Flashcards that work with no internet.",
+   "href": "#",
+   "icon": "icons/cards.webp"
+  },
+  {
+   "name": "DSA Revisit",
+   "line": "Solved it once? It comes back in 3, 7 and 30 days.",
+   "href": "#",
+   "icon": "icons/dsa.webp"
+  },
+  {
+   "name": "Pocket Invoice",
+   "line": "Proposals and invoices, sent from your phone.",
+   "href": "#",
+   "icon": "icons/invoice.webp"
+  },
+  {
+   "name": "Life OS",
+   "line": "Leads, clients and your day, in one Google Sheet.",
+   "href": "#",
+   "icon": "icons/life.webp"
+  },
+  {
+   "name": "Command Vault",
+   "line": "The 274 commands you keep googling.",
+   "href": "#",
+   "icon": "icons/vault.webp"
+  },
+  {
+   "name": "Renewals Vault",
+   "line": "Knows what expires next.",
+   "href": "#",
+   "icon": "icons/renewals.webp"
+  },
+  {
+   "name": "Syllabus Tracker",
+   "line": "Tells you how much to study today.",
+   "href": "#",
+   "icon": "icons/syllabus.webp"
+  }
+ ],
+ "work": [
+  {
+   "name": "Platoria",
+   "line": "The kitchen wrote the spec",
+   "href": "http://127.0.0.1:4173/work/platoria.html"
+  },
+  {
+   "name": "Qylos AI",
+   "line": "Reading code without reading secrets",
+   "href": "http://127.0.0.1:4173/work/qylos.html"
+  },
+  {
+   "name": "ChessOn",
+   "line": "A thousand puzzles and no database",
+   "href": "http://127.0.0.1:4173/work/chesson.html"
+  },
+  {
+   "name": "DNS Server",
+   "line": "The internet's phone book in 40 lines",
+   "href": "http://127.0.0.1:4173/work/dns.html"
+  }
+ ],
+ "facts": [
+  [
+   "a",
+   "b"
+  ]
+ ],
+ "me": "me.webp"
+}
