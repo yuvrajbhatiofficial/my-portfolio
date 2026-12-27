@@ -1,0 +1,163 @@
+/* Two inks. Everything else is one of them at a lower strength. */
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('/fonts/mona-sans.woff2') format('woff2');
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --fg: #000;
+  --glass-lit: rgb(255 255 255 / 0.85);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pad: clamp(1.25rem, 4vw, 4rem);
+  --nav-h: 5.5rem;
+  --h1: clamp(3rem, min(15.5vw, 31svh), 34rem);
+  --h2: clamp(2.4rem, min(7.4vw, 13svh), 7.5rem);
+  --h3: clamp(1.5rem, min(3.4vw, 7svh), 3.25rem);
+  --lead: clamp(1.125rem, 0.95rem + 0.7vw, 1.75rem);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #fff;
+}
+/* A flipped section always wears the other theme. */
+.flip { --bg: #000; --fg: #fff; color-scheme: dark; }
+:root[data-theme='dark'] .flip { --bg: #fff; --fg: #000; color-scheme: light; }
+
+:root, .flip {
+  --soft: color-mix(in srgb, var(--fg) 64%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 16%, transparent);
+  --wash: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  background: var(--bg);
+  color: var(--fg);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis { height: auto; }
+.lenis.lenis-stopped { overflow: clip; }
+body {
+  font: 420 1.0625rem/1.5 'Mona Sans', system-ui, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1, h2, h3 { font-weight: 680; letter-spacing: -0.038em; line-height: 0.98; text-wrap: balance; }
+h2 { font-size: var(--h2); }
+h3 { font-size: var(--h3); letter-spacing: -0.03em; line-height: 1.05; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+ul, ol { list-style: none; padding: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+img, canvas, svg { display: block; max-width: 100%; }
+img { height: auto; }
+::selection { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 6px; }
+[hidden] { display: none !important; }
+
+.lead { font-size: var(--lead); line-height: 1.38; color: var(--soft); letter-spacing: -0.012em; }
+.small { font-size: 0.875rem; color: var(--soft); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; top: 1rem; left: 50%; translate: -50% -300%; z-index: 100; padding: 0.7rem 1.2rem; background: var(--fg); color: var(--bg); border-radius: 99px; }
+.skip:focus { translate: -50% 0; }
+
+/* Liquid glass. Every browser gets blur, a lit rim and depth.
+   Chromium also bends what is behind it (see lib/glass.js). */
+.glass {
+  --tint: 46%;
+  position: relative;
+  background: color-mix(in srgb, var(--bg) var(--tint), transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-radius: 99px;
+  box-shadow:
+    inset 0 0 0 0.5px color-mix(in srgb, var(--fg) 24%, transparent),
+    inset 1.5px 1.5px 1px -1px var(--glass-lit),
+    inset -1.5px -1.5px 1px -1px var(--glass-lit),
+    inset 0 -6px 14px -8px color-mix(in srgb, var(--fg) 34%, transparent),
+    0 12px 36px -12px rgb(0 0 0 / 0.35);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { --tint: 96%; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  min-height: 3rem; padding: 0.6rem 1.5rem;
+  font-weight: 560; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  border-radius: 99px;
+  transition: scale 0.5s var(--ease), background-color 0.3s;
+}
+.btn:active { scale: 0.95; }
+.btn.solid { background: var(--fg); color: var(--bg); }
+@media (hover: hover) { .btn:hover { scale: 1.04; } }
+.btns { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+
+/* Navigation: one glass bar, bottom centre, always in thumb reach. */
+.nav {
+  position: fixed; z-index: 50;
+  bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0;
+  display: flex; align-items: center; padding: 0.3rem;
+  background-color: color-mix(in srgb, var(--bg) var(--tint), transparent);
+  color: var(--fg);
+  transition: background-color 0.35s, color 0.35s;
+  view-transition-name: nav;
+}
+.nav a, .nav button {
+  position: relative; z-index: 1;
+  display: grid; place-items: center;
+  min-height: 2.75rem; min-width: 2.75rem; padding: 0 clamp(0.7rem, 2.6vw, 1.15rem);
+  font-size: 0.9375rem; font-weight: 540; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  border-radius: 99px;
+}
+.nav button { padding: 0; }
+.nav .slim { display: none; }
+@media (max-width: 40rem) { .nav .wide { display: none; } .nav .slim { display: inline; } }
+@media (max-width: 34rem) { .nav a { padding: 0 0.55rem; font-size: 0.875rem; } }
+.nav .bead {
+  position: absolute; z-index: 0; top: 0.3rem; bottom: 0.3rem; left: 0; width: var(--w, 0);
+  min-width: 0; min-height: 0; padding: 0;
+  translate: var(--x, 0) 0;
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+  border-radius: 99px; pointer-events: none;
+  transition: translate 0.6s var(--ease), width 0.6s var(--ease), opacity 0.3s;
+}
+.lamp { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1.75px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); transition: rotate 0.8s var(--ease); }
+:root[data-theme='dark'] .lamp { rotate: 180deg; }
+
+/* Back, top left, on every page that is not the first one. */
+.back { position: fixed; z-index: 50; top: max(1rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.9rem; padding: 0 1.15rem 0 0.8rem; font-weight: 540; font-size: 0.9375rem; text-decoration: none; view-transition-name: back; }
+.back svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The cursor: a circle of frosted glass. */
+.has-frost, .has-frost * { cursor: none !important; }
+.frost { position: fixed; z-index: 200; left: 0; top: 0; pointer-events: none; opacity: 0; will-change: transform, width, height; transition: opacity 0.25s, background-color 0.3s;
+  background: rgb(140 140 140 / 0.16); -webkit-backdrop-filter: blur(5px) brightness(1.06); backdrop-filter: blur(5px) brightness(1.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 2px 2px 4px -1px rgb(255 255 255 / 0.8), inset -2px -3px 6px -2px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 6px 18px -6px rgb(0 0 0 / 0.4); }
+.frost.on { opacity: 1; }
+.frost.clear { background: rgb(140 140 140 / 0.1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.frost.bar { background: var(--fg); -webkit-backdrop-filter: none; backdrop-filter: none; mix-blend-mode: difference; background: #fff; box-shadow: none; }
+
+/* A half folded iPhone Duo in book pose: keep the bar off the crease. */
+@media (horizontal-viewport-segments: 2) {
+  .nav { left: calc(env(viewport-segment-left 1 0) + env(viewport-segment-width 1 0) / 2); }
+}
+
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+.lights::view-transition-old(root) { animation: none; }
+.lights::view-transition-new(root) { animation: spill 0.9s var(--ease) both; }
+.lights::view-transition-group(root) { z-index: 1; }
+@keyframes spill { from { clip-path: circle(0 at var(--lx, 50%) var(--ly, 100%)); } to { clip-path: circle(150vmax at var(--lx, 50%) var(--ly, 100%)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  @view-transition { navigation: none; }
+}

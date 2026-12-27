@@ -1,0 +1,22 @@
+import { nav } from './lib/theme.js';
+import { refract } from './lib/glass.js';
+import { lamp } from './lib/lamp.js';
+import { cursor } from './lib/cursor.js';
+import { halftone } from './lib/halftone.js';
+import { duo } from './lib/duo.js';
+import { shelf } from './lib/shelf.js';
+import { extensions } from './lib/extensions.js';
+import { stand, weigh, contact } from './lib/extras.js';
+
+const $ = (s) => document.querySelector(s);
+nav();
+cursor();
+lamp($('.hero'));
+halftone($('.about'));
+duo($('.duo'));
+shelf($('.shelf'));
+extensions($('.ext'));
+stand(document.querySelectorAll('.stand'));
+weigh($('.tools ul'));
+contact($('form'));
+refract(document.querySelectorAll('.nav, .btn.glass, .seg.glass, .steps .glass'));

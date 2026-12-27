@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DNS Server, a story by Yuvraj Singh Bhati</title>
+  <meta name="description" content="A DNS server in about 40 lines of Node, and what is inside the packets it sends.">
+  <meta property="og:title" content="DNS Server, a story by Yuvraj Singh Bhati">
+  <meta property="og:description" content="A DNS server in about 40 lines of Node, and what is inside the packets it sends.">
+  <meta property="og:image" content="https://yuvrajbhatiofficial.github.io/my-portfolio/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      var t; try { t = localStorage.theme } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/case.css">
+</head>
+<body data-case="dns">
+<a class="skip" href="#story">Skip to content</a>
+<nav class="nav glass" aria-label="Main">
+  <span class="bead" aria-hidden="true"></span>
+  <a href="../index.html#about">About</a>
+  <a href="../index.html#duo">Duo</a>
+  <a href="../index.html#work">Work</a>
+  <a href="../case-studies.html" data-for="cases"><span class="wide">Case studies</span><span class="slim">Cases</span></a>
+  <a href="../index.html#contact">Contact</a>
+  <button type="button" aria-label="Switch between light and dark"><span class="lamp"></span></button>
+</nav>
+<a class="back glass" href="../case-studies.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Back</a>
+<main id="story">
+  <section class="open" data-nav="cases">
+    <h1 style="view-transition-name: dns">DNS Server</h1>
+    <p class="lead">The internet's phone book in 40 lines.</p>
+    <a class="btn glass" href="https://github.com/yuvrajbhatiofficial/DNS-server" target="_blank" rel="noopener">Read the code</a>
+  </section>
+  <section class="demo flip" data-nav="cases">
+    <h2>Ask it something.</h2>
+    <p class="lead">Pick a name, then touch the bytes to see what they mean.</p>
+    <form class="ask"><input aria-label="Name to look up" value="yuvrajbhati.dev" spellcheck="false" autocapitalize="off" autocomplete="off"><button class="btn solid">Ask</button></form>
+    <div class="btns names"><button type="button" class="btn glass">yuvrajbhati.dev</button><button type="button" class="btn glass">contact.yuvrajbhati.dev</button></div>
+    <div class="wire"><div><h3>You ask</h3><div class="bytes" data-q></div></div><div><h3>It answers</h3><div class="bytes" data-a></div></div></div>
+    <p class="mean" aria-live="polite"></p>
+  </section>
+  <section class="beat" data-nav="cases"><h2>You use it all day.</h2><p data-read>Every link you open starts with a question. What is the address for this name? I wanted to know what that question looks like on the wire.</p></section>
+  <section class="beat flip" data-nav="cases"><h2>It is smaller than you think.</h2><p data-read>A question for a short name fits in about 33 bytes. No connection, no handshake. One packet goes out and one comes back, over UDP on port 53.</p></section>
+  <section class="beat" data-nav="cases"><h2>So I wrote the other end.</h2><p data-read>The server listens on port 53, unpacks the question, looks the name up in a small table and packs the reply. Node does the network part and one library handles the packet format.</p></section>
+  <section class="beat" data-nav="cases"><h2>The id matters most.</h2><p data-read>UDP does not promise that replies arrive in order, or at all. The reply repeats the two byte id from the question, and that is how your computer knows which answer belongs to which question.</p></section>
+  <section class="beat flip" data-nav="cases"><h2>What it leaves out.</h2><p data-read>It knows two names. It does not cache, it does not ask other servers, and it has no polite way to say it does not know. A real one spends most of its code on exactly those things.</p></section>
+  <section class="beat" data-nav="cases"><h2>What it taught me.</h2><p data-read>The parts of the internet that feel like magic are often a small table and a good agreement.</p></section>
+  <section class="next flip" data-nav="cases"><p class="lead">Next story</p><a href="platoria.html">Platoria</a></section>
+</main>
+<script type="module" src="/src/case.js"></script>
+</body>
+</html>
