@@ -24,7 +24,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   const small = document.createElement('canvas'), brush = small.getContext('2d'); small.width = 512; small.height = 288; { const g = brush.createLinearGradient(0, 0, 512, 288); g.addColorStop(0, '#d0d0d0'); g.addColorStop(0.5, '#6a6a6a'); g.addColorStop(1, '#a8a8a8'); brush.fillStyle = g; brush.fillRect(0, 0, 512, 288); }
   const dim = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); dim.canvas.width = dim.canvas.height = 8;
 
-  let upright = false, settled = false, steady = 0, dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, front = ME, court = ME, first = null, play = null, playing = false, wanted = null, layer = 20;
+  let upright = false, settled = false, steady = 0, yaw = 0, drift = 0, dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, front = ME, court = ME, first = null, play = null, playing = false, wanted = null, layer = 20;
   const hands = new Hands(), back = () => handheld, apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
   /* ---- windows */
@@ -198,15 +198,15 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   }
   function press(id, x, y, size, byHand, at) {
     const g = { id, x, y, x0: x, y0: y, size, byHand, w: null, b: null }; grips.set(id, g); if (at?.w) { if (MAIN.includes(at.w.name) && !at.w.mini) use(at.w); else at.w.z = ++layer; g.page = at.w.mini ? null : pageAt(x, y); if (g.page) flows.delete(g.page); } if (at?.b?.matches('.knob')) { const [top] = extent(g.page = pages(at.w)); flows.delete(g.page); Object.assign(g, { knob: true, w: at.w, b: null, top, now: top, ky: y, run: at.b.run || 200 }); } else if (at?.b && !at.b.disabled) { g.b = at.b; g.w = at.w; g.b.classList.add('down'); if (g.b.dataset.key && byHand) keys.node.hold(g.b.dataset.key); if ('scrub' in g.b.dataset) g.b.scrub(x); }
-    else if (at?.w) { if (byHand && !g.page) hold(g, at.w); else g.w = at.w; } else if (playing && play?.over(x, y, byHand ? 60 : 24) && !play.grip) { g.ball = true; play.grab(g); } return g;
+    else if (at?.w) { if (byHand && !g.page) hold(g, at.w); else g.w = at.w; } else if (playing && play?.over(x, y, byHand ? 60 : 24) && !play.grip) { g.ball = true; play.grab(g); } else if (!at?.w && !at?.b && spins()) { g.spin = true; g.sx = x; g.free = false; drift = 0; } return g;
   }
   function move(g, x, y, size) {
-    g.x = x; g.y = y; g.size = size; if (g.ball || g.knob) return; if (g.drag) { pull(g); return; } if (g.flowing) { push(g.page, g.ly - y); g.ly = y; return; } if (!g.w) return; if (g.b && 'scrub' in g.b.dataset) { g.b.scrub(x); return; }
+    g.x = x; g.y = y; g.size = size; if (g.ball || g.knob) return; if (g.spin) { if (!g.free && Math.abs(x - g.x0) > (g.byHand ? 26 : 6)) { g.free = true; g.sx = x; } return; } if (g.drag) { pull(g); return; } if (g.flowing) { push(g.page, g.ly - y); g.ly = y; return; } if (!g.w) return; if (g.b && 'scrub' in g.b.dataset) { g.b.scrub(x); return; }
     if (g.page) { if (Math.abs(y - g.y0) > (g.byHand ? 20 : 8)) { g.flowing = true; g.ly = y; g.b?.classList.remove('down'); g.b = null; did('scroll'); } return; }
     if (Math.hypot(x - g.x0, y - g.y0) > (g.b?.dataset.key ? 60 : g.byHand ? 34 : 9)) { keys.node.free(); hold(g, g.w); }
   }
   function lift(id, lost) {
-    const g = grips.get(id); if (!g) return; grips.delete(id); keys.node.free(); if (g.ball) { play.drop(); return; } if (g.knob) { if (Math.abs(g.y - g.y0) > 12) did('scroll'); return; } if (g.flowing) return;
+    const g = grips.get(id); if (!g) return; grips.delete(id); keys.node.free(); if (g.ball) { play.drop(); return; } if (g.spin) { if (lost || calm) drift = 0; return; } if (g.knob) { if (Math.abs(g.y - g.y0) > 12) did('scroll'); return; } if (g.flowing) return;
     if (g.drag) { const w = g.w; w.held--; if (!w.held) { w.to = keep(w, w.to); if (eye && !follows(w)) { if (w === keys) onto(w, wins.contact.at); else { const d = spin(conj(front), spin(w.at, w.to)); if (d[2] < 0 && Math.atan2(Math.hypot(d[0], d[1]), -d[2]) < 0.8) onto(w, front); if (w === wins.contact && keys.on) onto(keys, w.at); } } if (w === keys && Math.hypot(...rest(keys).map((v, i) => v - w.to[i])) * f < 90) dock(); else if (w === wins.contact && keys.on && !keys.placed) dock(); else if (w === keys || w === wins.contact) level2(w); did('move'); } return; }
     if (g.b) { if (g.w === ask && performance.now() - ask.since < 700) lost = true; g.b.classList.remove('down'); if (!lost && g.byHand && g.b.isConnected) { poke(g.b, true); did('choose'); } }
   }
@@ -219,8 +219,8 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   surface.addEventListener('pointerdown', (e) => { if (e.target.closest('.knob')) { e.preventDefault(); e.target.closest('.knob').setPointerCapture(e.pointerId); } if (e.button || e.target.closest('.top')) return; dragged = false; const b = e.target.closest('[data-hit]'), n = e.target.closest('.win'); press(`p${e.pointerId}`, e.clientX, e.clientY, 100, false, n ? { b, w: wins[n.dataset.win] } : null); });
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
   function onMove(e) { const g = grips.get(`p${e.pointerId}`); if (g) { const was = g.drag; move(g, e.clientX, e.clientY, g.size); if (g.drag && !was) box.classList.add('moving'); } }
-  function onUp(e) { const g = grips.get(`p${e.pointerId}`); if (!g) return; dragged = !!(g.drag || g.flowing || g.knob); lift(g.id, e.type === 'pointercancel'); box.classList.remove('moving'); if (dragged) setTimeout(() => { dragged = false; }, 60); }
-  box.addEventListener('wheel', (e) => { if (can(e.target.closest?.('[data-scroll]'))) return; e.preventDefault(); const n = e.target.closest?.('.win'), w = n && wins[n.dataset.win]; if (w) { w.zoom = clamp(w.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 1.5); if (!w.free) w.to = keep(w, w.to); } }, { passive: false });
+  function onUp(e) { const g = grips.get(`p${e.pointerId}`); if (!g) return; dragged = !!(g.drag || g.flowing || g.knob || g.free); lift(g.id, e.type === 'pointercancel'); box.classList.remove('moving'); if (dragged) setTimeout(() => { dragged = false; }, 60); }
+  box.addEventListener('wheel', (e) => { if (can(e.target.closest?.('[data-scroll]'))) return; e.preventDefault(); const n = e.target.closest?.('.win'), w = n && wins[n.dataset.win]; if (!w && spins() && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { drift = 0; swing(-e.deltaX / f); return; } if (w) { w.zoom = clamp(w.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 1.5); if (!w.free) w.to = keep(w, w.to); } }, { passive: false });
   box.addEventListener('dragstart', (e) => e.preventDefault());
 
   /* over a page, the browser's own cursor takes over */
@@ -228,7 +228,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
 
   /* ---- a line of help, only until it has been done once */
   let started = false, done = new Set(), note = null, noteTo = 0;
-  const steps = () => (tracking ? [...(done.has('hand') && mains().some((w) => w.knob?.classList.contains('near')) ? [['scroll', 'Pinch the round knob and pull it to scroll']] : []), ['hand', back() ? 'Reach out in front of you' : 'Raise your hand'], ['choose', 'Point, then pinch to choose'], ['move', 'Hold a pinch to move'], ...(eye ? [['turn', 'Turn around. There is room all around you']] : [])] : []);
+  const steps = () => (tracking ? [...(done.has('hand') && mains().some((w) => w.knob?.classList.contains('near')) ? [['scroll', 'Pinch the round knob and pull it to scroll']] : []), ['hand', back() ? 'Reach out in front of you' : 'Raise your hand'], ['choose', 'Point, then pinch to choose'], ['move', 'Hold a pinch to move'], ...(handheld ? (eye ? [['turn', 'Turn around. There is room all around you']] : []) : [['spin', 'Pinch an empty spot and pull sideways to look around']])] : []);
   const tell = () => { const t = !started ? null : note && performance.now() < noteTo ? note : steps().find(([k]) => !done.has(k))?.[1]; say.hidden = !t; if (t && say.textContent !== t) say.textContent = t; };
   const flash = (t, s = 4) => { note = t; noteTo = performance.now() + s * 1000; tell(); }; const did = (k) => { if (!done.has(k)) { done.add(k); tell(); } };
 
@@ -331,11 +331,18 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   /* ---- looking around with the phone: the room stays still. Only the nav bar comes along, once you have clearly turned. */
   const onTurn = (e) => { if (e.alpha === null || e.beta === null) return; eye = eyeOf(e, screen.orientation?.angle ?? window.orientation ?? 0); };
   if (touch) Promise.resolve(motion).then((ok) => { if (!live) return; if (ok !== 'denied') addEventListener('deviceorientation', onTurn); else if (cam || stream) still = true; }, () => {});
+  /* On a computer the screen stays put, so the space is turned instead: pinch where nothing is and pull sideways. It follows the hand and glides to a stop. */
+  const spins = () => !handheld && !!cam && started && !ask.on;
+  function swing(by) { yaw += by; base ??= ME; first ??= front; eye = about(1, yaw); if (Math.abs(yaw) > 0.5) did('spin'); }
+  function spinning(dt) {
+    const g = [...grips.values()].find((o) => o.spin); if (g) { if (!g.free) return; const go = (g.x - g.sx) * soft(dt, g.byHand ? 20 : 60); g.sx += go; const by = go / f * (g.byHand ? 1.5 : 1.15); drift += (clamp(by / dt, -4, 4) - drift) * soft(dt, 14); if (by) swing(by); }
+    else if (Math.abs(drift) > 0.02) { swing(drift * dt); drift *= Math.exp(-dt * 2.6); } else drift = 0;
+  }
   function steer(dt) {
-    if (!eye || !cam || !handheld) { view = ME; return; }
+    if (spins()) spinning(dt); if (!eye || !cam) { view = ME; return; }
     if (!base) { const [x, , z] = spin(eye, [0, 0, -1]); base = conj(about(1, Math.atan2(-x, -z))); view = mul(base, eye); } else view = slerp(view, mul(base, eye), soft(dt, 26));
     const h = heading(); /* the phone needs a moment after its first turn before its direction can be trusted */ if (!first || performance.now() < steady) { const old = front; first = front = h; for (const w of Object.values(wins)) if (w.at === old || follows(w)) w.at = front; if (court === old) court = front; }
-    if (!done.has('turn') && done.has('move') && angle(h, front) > 0.7) did('turn');
+    if (!done.has('turn') && done.has('move') && handheld && angle(h, front) > 0.7) did('turn');
     const d = spin(conj(nav.at), spin(h, [0, 0, -1])), yaw = Math.abs(Math.atan2(d[0], -d[2])), tilt = Math.abs(Math.asin(clamp(d[1], -1, 1))); if (yaw > 0.42 || tilt > 0.2) turning = true; if (yaw < 0.012 && tilt < 0.012) turning = false;
     if (turning && ![...grips.values()].some((g) => g.drag && follows(g.w))) { const at = slerp(nav.at, h, soft(dt, 5)); for (const w of [nav, wins.load, wins.ask]) w.at = at; }
     for (const g of grips.values()) if (g.drag && !g.byHand) pull(g);
@@ -375,6 +382,6 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   $('[data-x]').onclick = close; box.addEventListener('cancel', (e) => { e.preventDefault(); back1(); }); document.addEventListener('visibilitychange', away);
   document.fonts?.ready.then(() => live && layout());
   if (stream) { began = performance.now(); show(load); layout(); useCamera(stream); } else { indoors(); ready(true); } requestAnimationFrame(tick);
-  if (import.meta.env.DEV) window.__room = { get reach() { return reach; }, seeFace, open, mains, local, rect, wins, hands, read, get front() { return front; }, heading, get W() { return W; }, where: (n) => { const v = spin(conj(view), wins[n].P); return [W / 2 - v[0] / v[2] * f, H / 2 + v[1] / v[2] * f]; }, get f() { return f; }, chips, press, move, lift, under, get playing() { return playing; }, grips, close, done, get play() { return play; }, get view() { return view; }, set eye(v) { eye = v; cam ??= { getTracks: () => [] }; handheld = true; }, fake: (rear) => { tracking = true; handheld = !!rear; mirror = false; if (rear) reach = { x: 0.5, y: 0.42, gx: 1.25, gy: 1.45 }; tell(); } };
+  if (import.meta.env.DEV) window.__room = { get reach() { return reach; }, seeFace, open, mains, local, rect, wins, hands, read, get yaw() { return yaw; }, get front() { return front; }, heading, get W() { return W; }, where: (n) => { const v = spin(conj(view), wins[n].P); return [W / 2 - v[0] / v[2] * f, H / 2 + v[1] / v[2] * f]; }, get f() { return f; }, chips, press, move, lift, under, get playing() { return playing; }, grips, close, done, get play() { return play; }, get view() { return view; }, set eye(v) { eye = v; cam ??= { getTracks: () => [] }; handheld = true; }, fake: (rear) => { tracking = true; handheld = !!rear; mirror = false; if (rear) reach = { x: 0.5, y: 0.42, gx: 1.25, gy: 1.45 }; tell(); } };
   return { close };
 }
