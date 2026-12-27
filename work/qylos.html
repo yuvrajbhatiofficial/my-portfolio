@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Qylos AI, a story by Yuvraj Singh Bhati</title>
+  <meta name="description" content="How Qylos reads a repository and writes about it, without letting secrets reach the AI.">
+  <meta property="og:title" content="Qylos AI, a story by Yuvraj Singh Bhati">
+  <meta property="og:description" content="How Qylos reads a repository and writes about it, without letting secrets reach the AI.">
+  <meta property="og:image" content="https://yuvrajbhatiofficial.github.io/my-portfolio/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fff">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      var t; try { t = localStorage.theme } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <script type="module" crossorigin src="../assets/extras-rrMblqEe.js"></script>
+  <script type="module" crossorigin src="../assets/case-iL9nYQaO.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/extras-Cp5Qa3n-.css">
+  <link rel="stylesheet" crossorigin href="../assets/case-Du3BPx5S.css">
+</head>
+<body data-case="qylos">
+<a class="skip" href="#story">Skip to content</a>
+<nav class="nav glass" aria-label="Main">
+  <span class="bead" aria-hidden="true"></span>
+  <a href="../index.html#about">About</a>
+  <a href="../index.html#duo">Duo</a>
+  <a href="../index.html#work">Work</a>
+  <a href="../case-studies.html" data-for="cases"><span class="wide">Case studies</span><span class="slim">Cases</span></a>
+  <a href="../index.html#contact">Contact</a>
+  <button type="button" aria-label="Switch between light and dark"><span class="lamp"></span></button>
+</nav>
+<a class="back glass" href="../case-studies.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Back</a>
+<main id="story">
+  <section class="open" data-nav="cases">
+    <h1 style="view-transition-name: qylos">Qylos AI</h1>
+    <p class="lead">Reading code without reading secrets.</p>
+    <a class="btn glass" href="https://qylosai.vercel.app" target="_blank" rel="noopener">Visit Qylos</a>
+  </section>
+  <section class="demo flip" data-nav="cases">
+    <h2>Try to leak a key.</h2>
+    <p class="lead">Open a file, or type a fake password into the code.</p>
+    <div class="vault">
+      <ul class="files" role="group" aria-label="Files"></ul>
+      <div class="twin"><label>Your code<textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label><div><span>What the AI sees</span><pre aria-live="polite"></pre></div></div>
+    </div>
+  </section>
+  <section class="beat" data-nav="cases"><h2>Shipping is half the job.</h2><p data-read>The other half is telling people. A README, a changelog, a launch post, and a different version for every place you share it. Most side projects stop before that part.</p></section>
+  <section class="shot" data-nav="cases"><figure class="stand"><img src="../shots/qylos-home.webp" width="1400" height="897" loading="lazy" alt="The Qylos home screen"></figure></section>
+  <section class="beat flip" data-nav="cases"><h2>So it reads the repo first.</h2><p data-read>Give Qylos a repository and it writes from the code that is really there. Everything lands on one canvas, and you can drag from any card to branch the next piece from it.</p></section>
+  <section class="beat" data-nav="cases"><h2>But code is full of secrets.</h2><p data-read>People leave keys in places they should not. Before any of it could reach an AI, that had to be solved, and solved in a way that does not depend on the AI behaving.</p></section>
+  <section class="beat" data-nav="cases"><h2>Some files are never opened.</h2><p data-read>Every .env file is skipped, and so is .env.example, because people put real values there too. The same goes for private keys, credential files and cloud folders.</p></section>
+  <section class="beat flip" data-nav="cases"><h2>Then the check runs twice.</h2><p data-read>Once when the repository is read, and again on everything about to be sent to the AI. Known key shapes, passwords in quotes and long random strings are all replaced.</p></section>
+  <section class="beat" data-nav="cases"><h2>Private code can stay home.</h2><p data-read>The desktop app reads a folder on your own computer, with the same rules, for work that is not on GitHub.</p></section>
+  <section class="beat" data-nav="cases"><h2>What it taught me.</h2><p data-read>The impressive part of an AI product is the writing. The important part is everything it is not allowed to see.</p></section>
+  <section class="next flip" data-nav="cases"><p class="lead">Next story</p><a href="chesson.html">ChessOn</a></section>
+</main>
+</body>
+</html>
