@@ -6,15 +6,16 @@ import { draft, BONES } from '../ar/gesture.js';
 
 export function ar(section) {
   const [go, plain] = section.querySelectorAll('button'), line = section.querySelector('[role=status]'), rows = [...document.querySelectorAll('.rail li')];
-  const touch = matchMedia('(pointer: coarse)').matches; let room = null;
+  /* phones and iPads, however they are being pointed at: these get the rear camera and nothing else */
+  const handheld = /Android|iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), touch = handheld || matchMedia('(pointer: coarse)').matches; let room = null;
   if (touch) plain.textContent = 'Use your fingers instead';
 
   async function enter(camera) {
-    if (room) return; room = 'opening'; const facing = touch ? 'environment' : 'user';
+    if (room) return; room = 'opening';
     /* permission has to be asked for inside the press itself */
     let motion, stream; if (camera) {
-      if (touch) try { motion = window.DeviceOrientationEvent?.requestPermission?.(); motion?.catch?.(() => {}); } catch { /* not needed here */ }
-      stream = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }) : Promise.reject(Object.assign(Error('no camera'), { name: 'NotFoundError' })); stream.catch(() => {});
+      if (handheld) try { motion = window.DeviceOrientationEvent?.requestPermission?.(); motion?.catch?.(() => {}); } catch { /* not needed here */ }
+      stream = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: handheld ? { exact: 'environment' } : { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }) : Promise.reject(Object.assign(Error('no camera'), { name: 'NotFoundError' })); stream.catch(() => {});
     }
     section.classList.add('busy'); line.textContent = '';
     try {
@@ -24,7 +25,7 @@ export function ar(section) {
         work: [...document.querySelectorAll('#stories .big a')].map((a) => ({ name: say(a, 'b'), line: say(a, 'span'), href: a.href })),
         facts: [...document.querySelectorAll('.about .scene')].map((n) => [say(n, 'h3'), say(n, 'p')]), me: document.querySelector('.me').src,
       };
-      room = openRoom({ stream, motion, facing, content, onClose: () => { room = null; go.focus({ preventScroll: true }); } });
+      room = openRoom({ stream, motion, handheld, content, onClose: () => { room = null; go.focus({ preventScroll: true }); } });
     } catch (e) { console.warn(e); room = null; stream?.then((s) => s.getTracks().forEach((t) => t.stop()), () => {}); line.textContent = 'This browser cannot open the 3D room.'; }
     section.classList.remove('busy');
   }

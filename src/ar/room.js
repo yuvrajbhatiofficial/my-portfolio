@@ -1,37 +1,36 @@
 /* The AR room. The camera is behind, glass windows hang in front of it, and hands, fingers or a mouse all work them the same way:
    point, pinch to choose, pinch and hold to move. Nothing drifts, bounces or flies. Things stay where they are put. */
 import './room.css';
-import { Hands, draft, BONES } from './gesture.js';
+import { Hands } from './gesture.js';
 import { build, keyboard, ICON } from './windows.js';
 import { clamp, soft, spin, conj, mul, slerp, angle, about, eyeOf, level, matrix } from './space.js';
 import { sender } from '../lib/extras.js';
 
-const touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const BYTES = 11_632_774; /* both tracking files together, for the progress number */
 const ME = [0, 0, 0, 1];
 
-const askCamera = (facing) => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
 
-export function openRoom({ stream, motion, facing, content, onClose }) {
+export function openRoom({ stream, motion, handheld, content, onClose }) {
+  const touch = handheld || matchMedia('(pointer: coarse)').matches;
   const box = el(`<dialog class="room" autofocus tabindex="-1" aria-label="Augmented reality room">
-    <video playsinline muted autoplay></video><canvas class="three" aria-hidden="true"></canvas><canvas class="over" aria-hidden="true"></canvas><div class="dots" aria-hidden="true"></div>
-    <div class="top"><button type="button" class="round" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="say" role="status" hidden></p><button type="button" class="round" data-flip aria-label="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.5L20 8M20 4v4h-4M20 13a8 8 0 0 1-14 4.5L4 16M4 20v-4h4"/></svg></button></div>
+    <video playsinline muted autoplay></video><canvas class="three" aria-hidden="true"></canvas><div class="dots" aria-hidden="true"></div>
+    <div class="top"><button type="button" class="round" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="say" role="status" hidden></p></div>
   </dialog>`);
   document.body.append(box); box.showModal(); box.focus();
-  const $ = (s) => box.querySelector(s), video = $('video'), over = $('.over'), pen = over.getContext('2d'), dots = $('.dots'), say = $('.say'), flip = $('[data-flip]'); flip.style.visibility = 'hidden';
+  const $ = (s) => box.querySelector(s), video = $('video'), dots = $('.dots'), say = $('.say');
   const frost = document.querySelector('.frost'); if (frost) box.append(frost);
   const small = document.createElement('canvas'), brush = small.getContext('2d'); small.width = 512; small.height = 288; { const g = brush.createLinearGradient(0, 0, 512, 288); g.addColorStop(0, '#d0d0d0'); g.addColorStop(0.5, '#6a6a6a'); g.addColorStop(1, '#a8a8a8'); brush.fillStyle = g; brush.fillRect(0, 0, 512, 288); }
   const dim = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); dim.canvas.width = dim.canvas.height = 8;
-  const mask = document.createElement('canvas'), cut = mask.getContext('2d');
 
-  let live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, play = null, playing = false, wanted = null, layer = 20;
-  const hands = new Hands(), back = () => facing === 'environment' && !mirror;
+  let dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, play = null, playing = false, wanted = null, layer = 20;
+  const hands = new Hands(), back = () => handheld;
 
   /* ---- windows */
   const wins = {};
   function hang(name, node, { bar = true } = {}) {
-    const n = el('<div class="win" hidden></div>'); n.append(node); if (bar) n.append(el(`<div class="bar"><button type="button" data-hit data-shut aria-label="Close window"></button><i></i></div>`)); n.dataset.win = name; box.insertBefore(n, over);
+    const n = el('<div class="win" hidden></div>'); n.append(node); if (bar) n.append(el(`<div class="bar"><button type="button" data-hit data-shut aria-label="Close window"></button><i></i></div>`)); n.dataset.win = name; box.insertBefore(n, dots);
     return (wins[name] = { name, n, node, p: [0, 0, -1.25], to: [0, 0, -1], k: 1, kTo: 1, zoom: 1, show: 0, on: false, placed: false, w: 0, h: 0, z: ++layer });
   }
   const views = build(content), nav = hang('nav', el(`<nav class="glas dock" aria-label="AR windows">${[['platoria', 'Platoria'], ['apps', 'Apps'], ['work', 'Work'], ['about', 'About'], ['play', 'Play'], ['contact', 'Contact']].map(([k, t]) => `<button type="button" data-hit data-open="${k}">${k === 'about' ? `<img src="${content.me}" alt="">` : ICON[k]}<span>${t}</span></button>`).join('')}</nav>`), { bar: false });
@@ -147,14 +146,12 @@ export function openRoom({ stream, motion, facing, content, onClose }) {
   const tell = () => { const t = !started ? null : note && performance.now() < noteTo ? note : steps().find(([k]) => !done.has(k))?.[1]; say.hidden = !t; if (t && say.textContent !== t) say.textContent = t; };
   const flash = (t, s = 4) => { note = t; noteTo = performance.now() + s * 1000; tell(); }; const did = (k) => { if (!done.has(k)) { done.add(k); tell(); } };
 
-  /* ---- waiting, made worth it */
-  const LINES = [['Your product could be here.', 'I build for phones, desktops, and now the room around you.'], ['No app. No headset.', 'This is a website. Your customers would just open a link.'], ['Dashboards, shops, launches.', 'Glass windows people can pick up and place.']];
-  const load = hang('load', el(`<section class="glas load3" aria-label="Loading"><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle class="go" cx="60" cy="60" r="56" pathLength="100"/></svg><canvas width="240" height="240" aria-hidden="true"></canvas></div><h2></h2><p class="sub"></p><p class="state" role="status">Starting the camera</p><div class="row3"><button type="button" class="pill lit" data-hit data-mine>Build one for me</button><button type="button" class="pill" data-hit data-now>Skip</button></div></section>`), { bar: false });
-  const state = load.node.querySelector('.state'), ring = load.node.querySelector('.go'), art = load.node.querySelector('canvas').getContext('2d'); let progress = 0, shown = 0, began = 0, line = -1;
-  function wait(now) {
-    if (!load.on || started) return; const t = (now - began) / 1000, i = Math.floor(t / 3.2) % LINES.length; if (i !== line) { line = i; const [a, b] = [load.node.querySelector('h2'), load.node.querySelector('.sub')]; a.textContent = LINES[i][0]; b.textContent = LINES[i][1]; if (!calm) for (const x of [a, b]) x.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: 'ease-out' }); layout(); }
-    shown += (progress - shown) * 0.08; ring.style.strokeDashoffset = 100 - shown * 100; const p = calm ? 0 : clamp(Math.sin(t * 2.2) * 1.4, 0, 1), P = draft(p); art.clearRect(0, 0, 240, 240); art.lineCap = art.lineJoin = 'round'; const at = ([x, y]) => [128 + x * 84, 196 + y * 84]; art.strokeStyle = 'rgb(255 255 255 / .4)'; art.lineWidth = 4; art.beginPath(); for (const b of BONES) b.forEach((a, k) => art[k ? 'lineTo' : 'moveTo'](...at(P[a]))); art.stroke(); art.fillStyle = '#fff'; for (const a of [4, 8, 12, 16, 20]) { art.beginPath(); art.arc(...at(P[a]), 6, 0, 7); art.fill(); }
-    if (warm && t > 3.4) ready();
+  /* ---- waiting: one line about what this could be for the visitor, and one line filling up */
+  const load = hang('load', el(`<section class="glas load3" aria-label="Loading"><h2>Your product could be here.</h2><div class="fill" aria-hidden="true"><i></i></div><p class="state" role="status">Starting the camera</p><button type="button" data-hit data-mine>Build one for me</button><button type="button" data-hit data-now hidden>Skip</button></section>`), { bar: false });
+  const state = load.node.querySelector('.state'), fill = load.node.querySelector('.fill i'), skip = load.node.querySelector('[data-now]'); let progress = 0, shown = 0, began = 0;
+  function wait(now, dt) {
+    if (!load.on || started) return; const t = (now - began) / 1000; shown += (progress - shown) * soft(dt, 5); fill.style.transform = `scaleX(${shown.toFixed(4)})`;
+    if (t > 8 && skip.hidden) { skip.hidden = false; layout(); } if (warm && t > 2.4 && shown > 0.985) ready();
   }
   function ready(early) { if (started) return; started = true; show(load, false); if (early && !tracking && cam) flash('Hands are still loading. Tap for now.', 5); open(wanted ?? 'platoria'); tell(); }
 
@@ -162,20 +159,19 @@ export function openRoom({ stream, motion, facing, content, onClose }) {
   async function startPlay() { if (play) return; try { const { Play } = await import('./play.js'); if (!live || play) return; play = new Play($('.three'), small); play.on = (n) => flash(n === 1 ? 'In!' : `${n} in`, 1.8); fit(); } catch { flash('This browser cannot show 3D.'); } }
 
   /* ---- size */
-  function fit() { W = box.clientWidth; H = box.clientHeight; if (!W) return; const d = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2), a = W / H, half = Math.tan(24 * Math.PI / 180); fov = 2 * Math.atan(a >= 1 ? half : Math.min(half / a, 0.78)); f = H / 2 / Math.tan(fov / 2); over.width = W * d; over.height = H * d; pen.setTransform(d, 0, 0, d, 0, 0); mask.width = Math.round(W / 2); mask.height = Math.round(H / 2); play?.resize(W, H, d, fov); aim(); layout(); }
+  function fit() { W = box.clientWidth; H = box.clientHeight; if (!W) return; const d = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2), a = W / H, half = Math.tan(24 * Math.PI / 180); fov = 2 * Math.atan(a >= 1 ? half : Math.min(half / a, 0.78)); f = H / 2 / Math.tan(fov / 2); play?.resize(W, H, d, fov); aim(); layout(); }
   function aim() { const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh); play?.aim(cam ? W / (vw * k) : 1, cam ? H / (vh * k) : 1, mirror ? -1 : 1); }
   const watch = new ResizeObserver(fit); watch.observe(box); fit();
 
   /* ---- camera */
-  const other = touch ? 'Your fingers work too.' : 'Your mouse works too.', WHY = { NotAllowedError: 'Camera is off.', NotFoundError: 'No camera here.', NotReadableError: 'Another app has the camera.' };
+  const other = touch ? 'Your fingers work too.' : 'Your mouse works too.', WHY = { NotAllowedError: 'Camera is off.', NotFoundError: 'No camera here.', OverconstrainedError: 'No rear camera here.', NotReadableError: 'Another app has the camera.' };
   async function useCamera(want) {
     try {
       const s = await want; if (!live) { s.getTracks().forEach((t) => t.stop()); return; } cam = s;
-      const set = s.getVideoTracks()[0].getSettings?.() ?? {}; mirror = set.facingMode ? set.facingMode !== 'environment' : !(touch && facing === 'environment'); box.classList.toggle('mirror', mirror);
-      video.srcObject = s; video.onloadedmetadata = video.onresize = aim; await video.play().catch(() => {}); aim(); box.classList.add('seeing'); flip.style.visibility = touch ? '' : 'hidden'; if (worker) worker.postMessage({ sure: back() ? 0.4 : 0.55 }); else startHands();
+      const set = s.getVideoTracks()[0].getSettings?.() ?? {}; /* phones and iPads only ever use the rear camera */ if (handheld && set.facingMode === 'user') { s.getTracks().forEach((t) => t.stop()); throw Object.assign(Error('front'), { name: 'OverconstrainedError' }); } mirror = !handheld; box.classList.toggle('mirror', mirror);
+      video.srcObject = s; video.onloadedmetadata = video.onresize = aim; await video.play().catch(() => {}); aim(); box.classList.add('seeing'); startHands();
     } catch (e) { if (live) { ready(true); flash(`${WHY[e.name] ?? 'The camera did not start.'} ${other}`, 5); } }
   }
-  flip.onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; cam?.getTracks().forEach((t) => t.stop()); hands.list = []; base = null; useCamera(askCamera(facing)); };
 
   /* ---- hands */
   function startHands() {
@@ -189,30 +185,40 @@ export function openRoom({ stream, motion, facing, content, onClose }) {
       if (data.load !== undefined && !tracking) { progress = data.load * 0.9; state.textContent = 'Learning to see your hands'; }
       if (data.ready) { tracking = true; progress = 0.95; state.textContent = 'Almost there'; box.dataset.tracking = data.ready; tell(); }
       if (data.fail && !tracking) lost();
+      if ('face' in data) seeFace(data.face);
       if (data.hands) { busy = false; if (!warm) { warm = true; progress = 1; state.textContent = 'Ready'; } read(data.hands); }
     };
-    const file = (n) => new URL(`${import.meta.env.BASE_URL}ar/${n}`, document.baseURI).href; worker.postMessage({ start: { wasm: file('hands.wasm.gz'), model: file('hands.task'), bytes: BYTES, gpu: !apple, sure: back() ? 0.4 : 0.55 } });
+    const file = (n) => new URL(`${import.meta.env.BASE_URL}ar/${n}`, document.baseURI).href; worker.postMessage({ start: { wasm: file('hands.wasm.gz'), model: file('hands.task'), bytes: BYTES, gpu: !apple, sure: back() ? 0.4 : 0.55, hands: handheld ? 1 : 2, face: handheld ? null : file('face.tflite') } });
+  }
+  /* How far the pointer travels for a hand's movement, so every corner can be reached without the hand leaving the picture.
+     Rear camera: the hand comes up from below, so the lower part of the picture has to reach the nav bar.
+     Front camera: a face says where the visitor sits and how far away. Their comfortable space, below and beside the face, becomes the whole screen. */
+  let reach = handheld ? { x: 0.5, y: 0.42, gx: 1.25, gy: 1.45 } : { x: 0.5, y: 0.56, gx: 1.25, gy: 1.25 };
+  const mapped = (x, y) => [W / 2 + (x - W * reach.x) * reach.gx, H / 2 + (y - H * reach.y) * reach.gy];
+  function seeFace(b) {
+    if (!b || handheld || hands.list.length) return; const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh), size = b[2] * vw * k, x = W / 2 - (b[0] + b[2] / 2 - 0.5) * vw * k, y = H / 2 + (b[1] + b[3] / 2 - 0.5) * vh * k; if (size < 24) return;
+    const to = { x: clamp(0.5 + (x / W - 0.5) * 0.7, 0.32, 0.68), y: clamp((y + size * 1.3) / H, 0.46, 0.64), gx: clamp(W / 2 / (size * 2.4), 1.15, 2.1), gy: clamp(H / 2 / (size * 1.5), 1.15, 2.1) }, a = box.dataset.face ? 0.4 : 1; box.dataset.face = ''; reach = Object.fromEntries(Object.keys(to).map((n) => [n, reach[n] + (to[n] - reach[n]) * a]));
   }
   function read(list) {
     const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh), m = mirror ? -1 : 1;
-    hands.update(list.map(({ image, world: w }) => ({ pts: image.map(([x, y, z]) => [W / 2 + (x - 0.5) * vw * k * m, H / 2 + (y - 0.5) * vh * k, z * vw * k]), world: w.map(([x, y, z]) => [x * m, y, z]) })), performance.now() / 1000, back());
+    hands.update(list.map(({ image, world: w }) => ({ pts: image.map(([x, y, z]) => [W / 2 + (x - 0.5) * vw * k * m, H / 2 + (y - 0.5) * vh * k, z * vw * k]), world: w.map(([x, y, z]) => [x * m, y, z]) })), performance.now() / 1000, back(), mapped);
     if (list.length && started) did('hand');
   }
   function look() {
     if (!cam || video.readyState < 2 || video.currentTime === shot || (busy && tracking)) return; shot = video.currentTime;
-    const h = Math.round(512 * video.videoHeight / video.videoWidth); if (small.height !== h) { small.height = h; play?.room.dispose(); } brush.drawImage(video, 0, 0, 512, h); if (playing && play) play.room.needsUpdate = true;
+    const long = 512 / Math.max(video.videoWidth, video.videoHeight), w = Math.round(video.videoWidth * long), h = Math.round(video.videoHeight * long); if (small.height !== h || small.width !== w) { small.width = w; small.height = h; play?.room.dispose(); } brush.drawImage(video, 0, 0, w, h); if (playing && play) play.room.needsUpdate = true;
     if (tracking) { busy = true; createImageBitmap(small).then((x) => worker?.postMessage({ frame: x }, [x]), () => { busy = false; }); }
-    const now = performance.now(); if (now - lightAt > 500) { lightAt = now; dim.drawImage(small, 0, 0, 8, 8); const p = dim.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < 256; i += 4) s += p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; bright = s / 64 / 255; }
+    const now = performance.now(); /* a passing hand must not change the glass, so the light is only read when none is in view */ if (now - lightAt > 500 && (!hands.list.length || !lightAt)) { lightAt = now; dim.drawImage(small, 0, 0, 8, 8); const p = dim.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < 256; i += 4) s += p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; bright = s / 64 / 255; }
   }
 
   const marks = new Map();
-  function feel() {
+  function feel(dt) {
     hands.sweep(performance.now() / 1000); const hot = new Set();
     for (const h of hands.list) {
-      const id = `h${h.id}`, g = grips.get(id); h.at = !g || g.b ? under(h.x, h.y, 34, h.at?.b) : h.at;
+      const id = `h${h.id}`, g = grips.get(id); const fresh = h.read !== h.seen; h.read = h.seen; if (fresh && (!g || g.b)) h.at = under(h.x, h.y, 34, h.at?.b); h.sx = (h.sx ?? h.x) + (h.x - (h.sx ?? h.x)) * soft(dt, 30); h.sy = (h.sy ?? h.y) + (h.y - (h.sy ?? h.y)) * soft(dt, 30);
       if (h.pinch && !g && !h.was) { const [, x, y] = h.past[0]; press(id, h.x, h.y, h.size, true, under(x, y, 34, h.at?.b)); } else if (h.pinch && g) move(g, h.x, h.y, h.size); else if (!h.pinch && g) lift(id); h.was = h.pinch;
       if (h.at?.b && !grips.get(id)?.drag) hot.add(h.at.b); if (h.at?.b && 'scrub' in h.at.b.dataset) h.at.b.scrub(h.x);
-      let m = marks.get(id); if (!m) { m = el('<i></i>'); dots.append(m); marks.set(id, m); } const o = clamp((h.tight - 0.25) / 0.6, 0, 1); m.style.transform = `translate(${h.x}px,${h.y}px) scale(${h.pinch ? 0.55 : 0.8 + o * 0.35})`; m.classList.toggle('on', h.pinch);
+      let m = marks.get(id); if (!m) { m = el('<i></i>'); dots.append(m); marks.set(id, m); } const o = clamp((h.tight - 0.25) / 0.6, 0, 1); m.style.transform = `translate(${h.sx.toFixed(1)}px,${h.sy.toFixed(1)}px) scale(${h.pinch ? 0.55 : 0.8 + o * 0.35})`; m.classList.toggle('on', h.pinch);
     }
     for (const id of [...grips.keys()]) if (id[0] === 'h' && !hands.list.some((h) => `h${h.id}` === id)) lift(id, true);
     for (const [id, m] of marks) if (!hands.list.some((h) => `h${h.id}` === id)) { m.remove(); marks.delete(id); }
@@ -220,32 +226,23 @@ export function openRoom({ stream, motion, facing, content, onClose }) {
     if (play) play.hot += ((playing && (play.grip || hands.list.some((h) => play.over(h.x, h.y, 60))) ? 1 : 0) - play.hot) * 0.2;
   }
 
-  /* The visitor's real hand passes in front of the glass, as it would if the glass were there. */
-  let painted = false;
-  function draw() {
-    if (!hands.list.length || !cam) { if (painted) { pen.clearRect(0, 0, W, H); painted = false; } return; } const mw = mask.width, mh = mask.height; cut.globalCompositeOperation = 'source-over'; cut.clearRect(0, 0, mw, mh); cut.save(); cut.scale(mw / W, mh / H); cut.lineCap = cut.lineJoin = 'round'; cut.fillStyle = '#fff';
-    for (const h of hands.list) { const p = h.pts, s = h.size; for (const [grow, a] of [[1.35, 0.3], [1.15, 0.45], [0.95, 1]]) { cut.strokeStyle = `rgb(255 255 255 / ${a})`; const line = (ids, w) => { cut.lineWidth = s * w * grow; cut.beginPath(); ids.forEach((i, n) => cut[n ? 'lineTo' : 'moveTo'](p[i][0], p[i][1])); cut.stroke(); }; line([1, 2, 3, 4], 0.24); line([5, 6, 7, 8], 0.21); line([9, 10, 11, 12], 0.21); line([13, 14, 15, 16], 0.2); line([17, 18, 19, 20], 0.18); line([0, 1, 2, 5, 9, 13, 17, 0], 0.3); /* the wrist fades away rather than ending */ const ax = p[0][0] - p[9][0], ay = p[0][1] - p[9][1], end = [p[0][0] + ax * 1.1, p[0][1] + ay * 1.1], g = cut.createLinearGradient(p[0][0], p[0][1], ...end); g.addColorStop(0, `rgb(255 255 255 / ${a * 0.8})`); g.addColorStop(1, 'transparent'); cut.strokeStyle = g; cut.lineCap = 'butt'; cut.lineWidth = s * 0.55 * grow; cut.beginPath(); cut.moveTo(p[0][0], p[0][1]); cut.lineTo(...end); cut.stroke(); cut.lineCap = 'round'; } cut.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((i, n) => cut[n ? 'lineTo' : 'moveTo'](p[i][0], p[i][1])); cut.fill(); }
-    cut.globalCompositeOperation = 'source-in'; const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh); cut.translate(W / 2, H / 2); if (mirror) cut.scale(-1, 1); if (video.videoWidth) cut.drawImage(video, -vw * k / 2, -vh * k / 2, vw * k, vh * k); cut.restore();
-    pen.clearRect(0, 0, W, H); pen.globalAlpha = keys.on ? 0.4 : 0.7; pen.drawImage(mask, 0, 0, W, H); painted = true;
-  }
-
   /* ---- looking around with the phone: windows stay in the room, and come along if you turn right away */
   const onTurn = (e) => { if (e.alpha === null || e.beta === null) return; eye = eyeOf(e, screen.orientation?.angle ?? window.orientation ?? 0); };
   if (touch) Promise.resolve(motion).then((ok) => { if (live && ok !== 'denied') addEventListener('deviceorientation', onTurn); }, () => {});
   function steer(dt) {
-    if (!eye || !cam || facing !== 'environment') { view = ME; return; } const a = level(eye); base ??= a; const off = angle(base, a); if (off > 0.42) turning = true; if (off < 0.05) turning = false; if (turning && ![...grips.values()].some((g) => g.drag)) base = slerp(base, a, soft(dt, 2.6)); view = slerp(view, mul(conj(base), eye), soft(dt, 22));
+    if (!eye || !cam || !handheld) { view = ME; return; } const a = level(eye); base ??= a; const off = angle(base, a); if (off > 0.42) turning = true; if (off < 0.05) turning = false; if (turning && ![...grips.values()].some((g) => g.drag)) base = slerp(base, a, soft(dt, 2.6)); view = slerp(view, mul(conj(base), eye), soft(dt, 22));
   }
 
   function place(dt) {
     for (const w of Object.values(wins)) {
       if (!w.on && w.show < 0.01) { if (!w.n.hidden && !w.on) w.n.hidden = true; continue; } if (w.fresh) { w.fresh = false; w.p = [...w.to]; w.k = w.kTo; w.show = calm ? 1 : 0; }
       w.show += ((w.on ? 1 : 0) - w.show) * soft(dt, w.on ? 7 : 14); const s = soft(dt, w.held ? 20 : 8); w.p = w.p.map((v, i) => v + (w.to[i] - v) * s); w.k += (w.kTo * w.zoom - w.k) * soft(dt, 10);
-      const [x, y, z] = w.p, q = mul(about(1, -Math.atan2(x, -z) * 0.5), about(0, Math.atan2(y, -z) * 0.35)); w.n.style.transform = matrix(w.p, q, view, W, H, f, w.w, w.h, w.k * (0.94 + 0.06 * w.show)); const fade = w.show > 0.995 ? '' : w.show.toFixed(3); if (w.fade !== fade) { w.fade = fade; for (const c of w.n.children) c.style.opacity = fade; } w.n.style.zIndex = w === ask ? 9000 : w === nav ? 8000 : w.z; w.n.style.setProperty('--lit', `${(50 - x * 60).toFixed(1)}%`); w.n.classList.toggle('held', !!w.held);
+      const [x, y, z] = w.p, q = mul(about(1, -Math.atan2(x, -z) * 0.5), about(0, Math.atan2(y, -z) * 0.35)); const m = matrix(w.p, q, view, W, H, f, w.w, w.h, w.k * (0.94 + 0.06 * w.show)); if (w.m !== m) w.n.style.transform = w.m = m; const fade = w.show > 0.995 ? '' : w.show.toFixed(3); if (w.fade !== fade) { w.fade = fade; for (const c of w.n.children) c.style.opacity = fade; } const zi = w === ask ? 9000 : w === nav ? 8000 : w.z, lit = `${Math.round(50 - x * 60)}%`; if (w.zi !== zi) w.n.style.zIndex = w.zi = zi; if (w.lit !== lit) w.n.style.setProperty('--lit', w.lit = lit); w.n.classList.toggle('held', !!w.held);
     }
   }
   function tick(now) {
-    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; look(); steer(dt); feel(); place(dt); draw(); wait(now); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
-    if (Math.abs(room - bright) > 0.004) { room += (bright - room) * soft(dt, 2); box.style.setProperty('--dim', (0.95 - 0.5 * clamp((room - 0.12) / 0.55, 0, 1)).toFixed(3)); } if (note && now > noteTo) { note = null; tell(); }
+    if (!live) return; requestAnimationFrame(tick); const dt = clamp((now - last) / 1000, 0.001, 0.05); last = now; look(); steer(dt); feel(dt); place(dt); wait(now, dt); if (playing && play) { play.light = 0.5 + room; play.step(dt, now / 1000, view); }
+    if (Math.abs(room - bright) > 0.004) { room += (bright - room) * soft(dt, 2); const v = (0.95 - 0.5 * clamp((room - 0.12) / 0.55, 0, 1)).toFixed(2); if (v !== dimmed) box.style.setProperty('--dim', dimmed = v); } if (note && now > noteTo) { note = null; tell(); }
   }
 
   const away = () => { if (document.hidden) close(); };
@@ -256,6 +253,6 @@ export function openRoom({ stream, motion, facing, content, onClose }) {
   $('[data-x]').onclick = close; box.addEventListener('cancel', (e) => { e.preventDefault(); if (ask.on) { show(ask, false); layout(); } else if (keys.on) type(null); else close(); }); document.addEventListener('visibilitychange', away);
   document.fonts?.ready.then(() => live && layout());
   if (stream) { began = performance.now(); show(load); layout(); useCamera(stream); } else ready(true); requestAnimationFrame(tick);
-  if (import.meta.env.DEV) window.__room = { wins, hands, read, grips, close, done, get play() { return play; }, get view() { return view; }, set eye(v) { eye = v; cam ??= { getTracks: () => [] }; facing = 'environment'; }, fake: (rear) => { tracking = true; if (rear) { facing = 'environment'; mirror = false; } tell(); } };
+  if (import.meta.env.DEV) window.__room = { get reach() { return reach; }, seeFace, wins, hands, read, grips, close, done, get play() { return play; }, get view() { return view; }, set eye(v) { eye = v; cam ??= { getTracks: () => [] }; handheld = true; }, fake: (rear) => { tracking = true; handheld = !!rear; mirror = false; if (rear) reach = { x: 0.5, y: 0.42, gx: 1.25, gy: 1.45 }; tell(); } };
   return { close };
 }

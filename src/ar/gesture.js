@@ -16,7 +16,7 @@ export class Hand {
   constructor(id) { this.id = id; this.fx = new Euro(1, 0.009); this.fy = new Euro(1, 0.009); this.fs = new Euro(0.7, 0.002); this.pinch = false; this.tight = 1; this.open = 0.8; this.run = 0; this.seen = 0; this.pts = []; this.past = []; }
 
   /** pts: screen pixels. world: metres. back: the camera is on the visitor's side, so it sees the back of the hand. */
-  update(pts, world, t, back) {
+  update(pts, world, t, back, map) {
     const dt = Math.min(0.12, Math.max(0.008, t - this.seen)); this.seen = t; this.pts = pts; const w = world, palm = d3(w[0], w[9]);
     const flat = Math.hypot(pts[4][0] - pts[8][0], pts[4][1] - pts[8][1]) / Math.max(1, Math.hypot(pts[0][0] - pts[9][0], pts[0][1] - pts[9][1], pts[0][2] - pts[9][2]));
     const g = (d3(w[4], w[8]) / palm) * 0.6 + flat * 0.4; this.tight = g;
@@ -31,8 +31,9 @@ export class Hand {
     this.size = this.fs.next(Math.max(span(0, 9), span(5, 17) * 1.45), dt);
     /* Aim from the knuckle, which holds still while the fingers close, and point past the fingertips
        so the hand does not cover what it is choosing. */
-    const mx = (pts[4][0] + pts[8][0]) / 2, my = (pts[4][1] + pts[8][1]) / 2, kx = (pts[5][0] * 2 + pts[2][0]) / 3, ky = (pts[5][1] * 2 + pts[2][1]) / 3, dx = pts[5][0] - pts[0][0], dy = pts[5][1] - pts[0][1], n = Math.hypot(dx, dy) || 1, reach = this.size * (back ? 1.25 : 0.75), blend = back ? 0.35 : 0.6;
-    this.x = this.fx.next((kx + dx / n * reach) * (1 - blend) + (mx + dx / n * this.size * (back ? 0.4 : 0)) * blend, dt); this.y = this.fy.next((ky + dy / n * reach) * (1 - blend) + (my + dy / n * this.size * (back ? 0.4 : 0)) * blend, dt);
+    const mx = (pts[4][0] + pts[8][0]) / 2, my = (pts[4][1] + pts[8][1]) / 2, kx = (pts[5][0] * 2 + pts[2][0]) / 3, ky = (pts[5][1] * 2 + pts[2][1]) / 3, dx = pts[5][0] - pts[0][0], dy = pts[5][1] - pts[0][1], n = Math.hypot(dx, dy) || 1, reach = this.size * (back ? 0.95 : 0.75), blend = back ? 0.35 : 0.6;
+    const tip = this.size * (back ? 0.25 : 0), [x, y] = map((kx + dx / n * reach) * (1 - blend) + (mx + dx / n * tip) * blend, (ky + dy / n * reach) * (1 - blend) + (my + dy / n * tip) * blend);
+    this.x = this.fx.next(x, dt); this.y = this.fy.next(y, dt);
     this.past.push([t, this.x, this.y]); while (this.past.length > 2 && t - this.past[0][0] > 0.12) this.past.shift();
   }
 }
@@ -40,13 +41,13 @@ export class Hand {
 /** Keeps the same hand the same from frame to frame. */
 export class Hands {
   constructor() { this.list = []; this.n = 0; }
-  update(raw, t, back) {
+  update(raw, t, back, map) {
     const free = new Set(this.list);
     for (const { pts, world } of raw) {
       let best = null, far = Infinity;
       for (const h of free) { const d = Math.hypot(h.pts[0][0] - pts[0][0], h.pts[0][1] - pts[0][1]); if (d < far) { far = d; best = h; } }
       if (!best || far > 420) { best = new Hand(++this.n); this.list.push(best); }
-      free.delete(best); best.update(pts, world, t, back);
+      free.delete(best); best.update(pts, world, t, back, map);
     }
   }
   /* a hand in the middle of moving something is given longer to reappear */
