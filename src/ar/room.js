@@ -24,7 +24,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   const small = document.createElement('canvas'), brush = small.getContext('2d'); small.width = 512; small.height = 288; { const g = brush.createLinearGradient(0, 0, 512, 288); g.addColorStop(0, '#d0d0d0'); g.addColorStop(0.5, '#6a6a6a'); g.addColorStop(1, '#a8a8a8'); brush.fillStyle = g; brush.fillRect(0, 0, 512, 288); }
   const dim = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); dim.canvas.width = dim.canvas.height = 8;
 
-  let dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, play = null, playing = false, wanted = null, layer = 20;
+  let upright = false, dimmed = '', live = true, W = 0, H = 0, f = 800, fov = 0.8, cam = null, mirror = false, tracking = false, warm = false, busy = false, shot = -1, worker = null, last = performance.now(), lightAt = 0, bright = 0.5, room = 0.5, eye = null, base = null, turning = false, view = ME, play = null, playing = false, wanted = null, layer = 20;
   const hands = new Hands(), back = () => handheld;
 
   /* ---- windows */
@@ -236,7 +236,9 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
   async function startPlay() { if (play) return; try { const { Play } = await import('./play.js'); if (!live || play) return; play = new Play($('.three'), small); play.on = (n) => flash(n === 1 ? 'In!' : `${n} in`, 1.8); fit(); } catch { flash('This browser cannot show 3D.'); } }
 
   /* ---- size */
-  function fit() { W = box.clientWidth; H = box.clientHeight; if (!W) return; const d = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2), a = W / H, half = Math.tan(24 * Math.PI / 180); fov = 2 * Math.atan(a >= 1 ? half : Math.min(half / a, 0.78)); f = H / 2 / Math.tan(fov / 2); play?.resize(W, H, d, fov); aim(); layout(); }
+  /* Phones use AR sideways only. While one is upright everything waits behind a short note, laid out for sideways, so nothing is lost on the way. iPads and an open Duo can be held either way. */
+  const phone = handheld && Math.min(window.screen.width, window.screen.height) < 600, asker = el('<section class="glas turn3" role="status" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="48" rx="6"/><path d="M29 50h6"/></svg><h2>Turn your phone sideways</h2><p>Not turning? Switch off rotation lock.</p></section>'); if (phone) box.append(asker);
+  function fit() { W = box.clientWidth; H = box.clientHeight; if (!W) return; const was = upright; upright = phone && H > W; if (upright) [W, H] = [H, W]; else if (was) base = null; if (was !== upright) { asker.hidden = !upright; box.classList.toggle('upright', upright); for (const id of [...grips.keys()]) lift(id, true); } const d = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2), a = W / H, half = Math.tan(24 * Math.PI / 180); fov = 2 * Math.atan(a >= 1 ? half : Math.min(half / a, 0.78)); f = H / 2 / Math.tan(fov / 2); play?.resize(W, H, d, fov); aim(); layout(); }
   function aim() { const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh); play?.aim(cam ? W / (vw * k) : 1, cam ? H / (vh * k) : 1, mirror ? -1 : 1); }
   const watch = new ResizeObserver(fit); watch.observe(box); fit();
 
@@ -284,6 +286,7 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
     const to = { x: clamp(0.5 + (x / W - 0.5) * 0.7, 0.32, 0.68), y: clamp((y + size * 1.3) / H, 0.46, 0.64), gx: clamp(W / 2 / (size * 2.4), 1.15, 2.1), gy: clamp(H / 2 / (size * 1.5), 1.15, 2.1) }, a = box.dataset.face ? 0.4 : 1; box.dataset.face = ''; reach = Object.fromEntries(Object.keys(to).map((n) => [n, reach[n] + (to[n] - reach[n]) * a]));
   }
   function read(list) {
+    if (upright) list = [];
     const vw = video.videoWidth || 16, vh = video.videoHeight || 9, k = Math.max(W / vw, H / vh), m = mirror ? -1 : 1;
     hands.update(list.map(({ image, world: w }) => ({ pts: image.map(([x, y, z]) => [W / 2 + (x - 0.5) * vw * k * m, H / 2 + (y - 0.5) * vh * k, z * vw * k]), world: w.map(([x, y, z]) => [x * m, y, z]) })), performance.now() / 1000, back(), mapped);
     if (list.length && started) did('hand');
