@@ -1,4 +1,5 @@
 /* What is inside each glass window. Plain page elements, so text stays sharp, links are links and the form is a form. */
+import { DEMOS } from './apps.js';
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
@@ -40,12 +41,30 @@ function platoria() {
 }
 
 function apps(list) {
-  const n = el(`<section class="glas apps3" aria-label="Apps"><header><div><h2>Apps</h2><p>Seven small ones. Your data stays yours.</p></div></header><div class="grid3">${list.map((a, i) => `<button type="button" data-hit aria-pressed="${!i}"><img src="${a.icon}" alt="" width="72" height="72"><span>${a.name}</span></button>`).join('')}</div><div class="tile pick"><div><strong></strong><p></p></div>${link('#', 'Get now', 'pill lit')}</div></section>`);
-  const set = (i) => { n.querySelectorAll('.grid3 button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); n.querySelector('strong').textContent = list[i].name; n.querySelector('.pick p').textContent = list[i].line; n.querySelector('.pick a').href = list[i].href; };
+  const n = el(`<section class="glas apps3" aria-label="Apps"><header><div><h2>Apps</h2></div></header><div class="grid3">${list.map((a) => `<button type="button" data-hit aria-pressed="false"><img src="${a.icon}" alt="" width="72" height="72"><span>${a.name}</span></button>`).join('')}</div><div class="app" role="region"></div><div class="pick"><div><strong></strong><p></p></div>${link('#', 'Get now', 'pill lit')}</div></section>`), app = n.querySelector('.app');
+  const set = (i) => { n.querySelectorAll('.grid3 button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); n.querySelector('.pick strong').textContent = list[i].name; n.querySelector('.pick p').textContent = list[i].line; n.querySelector('.pick a').href = list[i].href; app.setAttribute('aria-label', `${list[i].name}, sample data`); DEMOS[i](app); };
   n.querySelectorAll('.grid3 button').forEach((b, i) => b.addEventListener('click', () => set(i))); set(0); return n;
 }
 
-const work = (list) => el(`<section class="glas work3" aria-label="Work"><header><div><h2>Work</h2><p>The stories behind the builds.</p></div></header><ul>${list.map((w) => `<li><a class="tile" data-hit href="${w.href}" target="_blank" rel="noopener"><strong>${w.name}</strong><span>${w.line}</span></a></li>`).join('')}</ul></section>`);
+const work = (list) => el(`<section class="glas work3" aria-label="Work"><header><div><h2>Work</h2><p>The stories behind the builds.</p></div></header><ul>${list.map((w) => `<li><button type="button" class="tile" data-hit data-read3="${w.href}"><strong>${w.name}</strong><span>${w.line}</span></button></li>`).join('')}</ul></section>`);
+
+/* The real case study pages, in a glass browser. Only the frame is glass. */
+function browser(list) {
+  const n = el(`<section class="glas web" aria-label="Case study"><header><button type="button" data-hit data-step="-1" aria-label="Back" disabled>${svg('<path d="M14.5 5.500 8 12l6.500 6.500"/>')}</button><button type="button" data-hit data-step="1" aria-label="Forward" disabled>${svg('<path d="M9.500 5.500 16 12l-6.500 6.500"/>')}</button><p class="addr"></p></header><div class="page"></div></section>`);
+  const page = n.querySelector('.page'), bar = n.querySelector('.addr'), steps = n.querySelectorAll('[data-step]'), file = (u) => new URL(u, location.href).pathname.split('/').pop(); let past = [], at = -1, frame = null;
+  const TIDY = '.nav,.back,.skip,.frost{display:none!important}.has-frost,.has-frost *{cursor:auto!important}html{scrollbar-width:thin}.open{min-height:78svh!important;padding-bottom:4rem!important}.beat,.shot{min-height:0!important;padding-block:3.5rem!important}.hot{outline:2px solid currentColor!important;outline-offset:4px}';
+  function load(url) {
+    bar.textContent = `${list.find((w) => file(w.href) === file(url))?.name ?? 'Case study'}`; steps[0].disabled = at < 1; steps[1].disabled = at >= past.length - 1;
+    if (frame) { frame.style.opacity = 0; frame.contentWindow.location.replace(url); return; }
+    frame = el(`<iframe data-scroll title="Case study" src="${url}"></iframe>`); frame.style.opacity = 0; page.append(frame);
+    frame.addEventListener('load', () => { const d = frame?.contentDocument; if (!d) return; const st = d.createElement('style'); st.textContent = TIDY; d.head.append(st); frame.style.opacity = 1;
+      d.addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (!a || a.target === '_blank' || a.getAttribute('href')[0] === '#') return; e.preventDefault(); if (/\/work\//.test(a.href)) n.go(a.href); }, true);
+      d.addEventListener('keydown', (e) => { if (e.key === 'Escape') n.dispatchEvent(new CustomEvent('out', { bubbles: true })); }); });
+  }
+  n.go = (url) => { if (at >= 0 && file(past[at]) === file(url)) return; past = [...past.slice(0, at + 1), url]; at++; load(url); };
+  n.stop = () => { frame?.remove(); frame = null; past = []; at = -1; };
+  steps.forEach((b) => b.addEventListener('click', () => { at += +b.dataset.step; load(past[at]); })); return n;
+}
 
 function about(me, facts) {
   const n = el(`<section class="glas me3" aria-label="About"><div class="mug"><img alt="Yuvraj" src="${me}"></div><div><h2>Yuvraj Singh Bhati</h2><p>I design, build and ship products.</p><button type="button" class="tile" data-hit><strong></strong><span></span><i></i></button><div class="row3">${link('https://www.linkedin.com/in/yuvraj-singh-bhati-57528928a/', 'LinkedIn')}${link('https://x.com/_Yuvraj_Bhati_', 'X')}${link('https://github.com/yuvrajbhatiofficial', 'GitHub')}</div></div></section>`);
@@ -56,7 +75,7 @@ const contact = () => el(`<section class="glas talk3" aria-label="Contact"><head
   <label>Name<input data-hit name="user_name" inputmode="none" autocomplete="off" placeholder="Your name" required></label><label>Email<input data-hit name="user_email" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your email" required></label>
   <label class="wide">Message<textarea data-hit name="message" inputmode="none" rows="3" placeholder="What are we making?" required></textarea></label><p role="status"></p><button class="pill lit" data-hit type="submit">Send message</button></form></section>`);
 
-export function build({ apps: a, work: w, me, facts }) { return { platoria: platoria(), apps: apps(a), work: work(w), about: about(me, facts), contact: contact() }; }
+export function build({ apps: a, work: w, me, facts }) { return { platoria: platoria(), apps: apps(a), work: work(w), browser: browser(w), about: about(me, facts), contact: contact() }; }
 
 /* The keyboard types into whichever field is chosen. */
 /* words people use when they write to someone who builds things */

@@ -13,7 +13,7 @@ class Euro {
 }
 
 export class Hand {
-  constructor(id) { this.id = id; this.fx = new Euro(1, 0.009); this.fy = new Euro(1, 0.009); this.fs = new Euro(0.7, 0.002); this.pinch = false; this.tight = 1; this.open = 0.8; this.run = 0; this.seen = 0; this.pts = []; this.past = []; }
+  constructor(id) { this.id = id; this.fx = new Euro(1, 0.009); this.fy = new Euro(1, 0.009); this.fs = new Euro(0.7, 0.002); this.fc = new Euro(1.4, 0.012); this.palm = false; this.still = 0; this.pinch = false; this.tight = 1; this.open = 0.8; this.run = 0; this.seen = 0; this.pts = []; this.past = []; }
 
   /** pts: screen pixels. world: metres. back: the camera is on the visitor's side, so it sees the back of the hand. */
   update(pts, world, t, back, map) {
@@ -27,6 +27,9 @@ export class Hand {
     const fist = !back && [8, 12, 16, 20].filter((i) => d3(w[i], w[0]) < d3(w[i - 2], w[0]) * 1.04).length === 4;
     const want = this.pinch ? g < off : g < on && !fist; this.run = want === this.pinch ? 0 : this.run + 1;
     if (this.run >= (back ? 2 : 1) + (this.pinch && back ? 1 : 0)) { this.pinch = want; this.run = 0; }
+    /* A flat palm: four straight fingers held side by side, nowhere near a pinch. A relaxed hand fans out, so it does not count. */
+    const straight = [8, 12, 16, 20].every((i) => d3(w[i], w[0]) > d3(w[i - 2], w[0]) * 1.1), fan = d3(w[8], w[20]) / d3(w[5], w[17]), flatHand = straight && !this.pinch && g > off && fan < (this.palm ? 1.42 : 1.22);
+    this.still = flatHand === this.palm ? 0 : this.still + dt; if (this.still > (this.palm ? 0.09 : 0.14)) { this.palm = flatHand; this.still = 0; } this.cy = this.fc.next((pts[0][1] + pts[5][1] + pts[9][1] + pts[17][1]) / 4, dt);
     const span = (a, b) => Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1], pts[a][2] - pts[b][2]);
     this.size = this.fs.next(Math.max(span(0, 9), span(5, 17) * 1.45), dt);
     /* Aim from the knuckle, which holds still while the fingers close, and point past the fingertips
@@ -54,8 +57,8 @@ export class Hands {
   sweep(t) { this.list = this.list.filter((h) => t - h.seen < (h.pinch ? 0.6 : 0.25)); }
 }
 
-/* A right hand drawn from memory, for the picture on the page and for tests. Wrist at 0,0. */
+/* A right hand drawn from memory, for tests. Wrist at 0,0. */
 const OPEN = [[0, 0], [-0.22, -0.15], [-0.42, -0.36], [-0.58, -0.56], [-0.7, -0.74], [-0.2, -0.68], [-0.26, -1], [-0.29, -1.2], [-0.31, -1.38], [0, -0.72], [0, -1.08], [0, -1.32], [0, -1.52], [0.18, -0.66], [0.21, -1], [0.23, -1.22], [0.24, -1.4], [0.34, -0.55], [0.42, -0.8], [0.46, -0.96], [0.5, -1.1]];
 const PINCH = { 3: [-0.5, -0.66], 4: [-0.44, -0.88], 6: [-0.4, -0.98], 7: [-0.5, -1.02], 8: [-0.46, -0.9], 12: [0.02, -1.44], 16: [0.27, -1.33], 20: [0.52, -1.04] };
-export const draft = (pinch = 0) => OPEN.map((p, i) => { const a = PINCH[i] ?? p; return [p[0] + (a[0] - p[0]) * pinch, p[1] + (a[1] - p[1]) * pinch]; });
-export const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]];
+const FLAT = { 6: [-0.2, -1.03], 7: [-0.21, -1.24], 8: [-0.2, -1.42], 12: [0, -1.55], 14: [0.18, -1.03], 15: [0.17, -1.26], 16: [0.16, -1.45], 18: [0.34, -0.86], 19: [0.33, -1.04], 20: [0.32, -1.2] };
+export const draft = (pinch = 0, flat = false) => OPEN.map((p, i) => { const a = (flat ? FLAT : PINCH)[i] ?? p; if (flat) return a; return [p[0] + (a[0] - p[0]) * pinch, p[1] + (a[1] - p[1]) * pinch]; });
