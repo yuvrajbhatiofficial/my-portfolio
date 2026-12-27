@@ -1,0 +1,3 @@
+engine.zst, engine-full.gz, hands.zst and face.tflite come from Google's MediaPipe, licensed under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).
+Changed here: engine.zst leaves out functions that hand and face tracking do not use, and hands.zst stores the weights rounded.

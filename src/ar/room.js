@@ -8,7 +8,7 @@ import { sender } from '../lib/extras.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
-const BYTES = 11_632_774; /* both tracking files together, for the progress number */
+const BYTES = 3868086; /* both tracking files together, for the progress number */
 const ME = [0, 0, 0, 1];
 
 
@@ -269,11 +269,11 @@ export function openRoom({ stream, motion, handheld, content, onClose }) {
       if (!live) return;
       if (data.load !== undefined && !tracking) { progress = data.load * 0.9; state.textContent = 'Learning to see your hands'; }
       if (data.ready) { tracking = true; progress = 0.95; state.textContent = 'Almost there'; box.dataset.tracking = data.ready; tell(); }
-      if (data.fail && !tracking) lost();
+      if (data.fail && (!tracking || data.over)) lost();
       if ('face' in data) seeFace(data.face);
       if (data.hands) { busy = false; if (!warm) { warm = true; progress = 1; state.textContent = 'Ready'; } read(data.hands); }
     };
-    const file = (n) => new URL(`${import.meta.env.BASE_URL}ar/${n}`, document.baseURI).href; worker.postMessage({ start: { wasm: file('hands.wasm.gz'), model: file('hands.task'), bytes: BYTES, gpu: !apple, sure: back() ? 0.4 : 0.55, hands: handheld ? 1 : 2, face: handheld ? null : file('face.tflite') } });
+    const file = (n) => new URL(`${import.meta.env.BASE_URL}ar/${n}`, document.baseURI).href; worker.postMessage({ start: { engine: file('engine.zst'), full: file('engine-full.gz'), model: file('hands.zst'), bytes: BYTES, gpu: !apple, sure: back() ? 0.4 : 0.55, hands: handheld ? 1 : 2, face: handheld ? null : file('face.tflite') } });
   }
   /* How far the pointer travels for a hand's movement, so every corner can be reached without the hand leaving the picture.
      Rear camera: the hand comes up from below, so the lower part of the picture has to reach the nav bar.
