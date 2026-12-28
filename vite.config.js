@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: page('index.html'),
+        services: page('services.html'),
         cases: page('case-studies.html'),
         platoria: page('work/platoria.html'),
         qylos: page('work/qylos.html'),

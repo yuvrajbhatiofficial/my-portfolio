@@ -23,7 +23,7 @@ export function duo(section) {
   bench.innerHTML = `<div class="rig">
     <div class="half base">${slabs(6)}<div class="face in"><div class="screen"><div class="ui" data-slot="b"></div></div><b class="shade"></b></div></div>
     <div class="half cover">${slabs(6)}<div class="face in"><div class="screen"><div class="ui" data-slot="a"></div></div><b class="shade"></b></div>
-      <div class="face out"><div class="screen"><div class="ui" data-slot="o"></div><div class="strip"><b class="cam"></b><time>9:41</time></div></div><b class="shade"></b></div></div>
+      <div class="face out"><div class="screen"><div class="ui" data-slot="o"></div><div class="strip"><time>9:41</time></div><b class="cam"></b></div><b class="shade"></b></div></div>
   </div>`;
   const rig = bench.firstElementChild;
   const slot = Object.fromEntries([...rig.querySelectorAll('.ui')].map((u) => [u.dataset.slot, u]));

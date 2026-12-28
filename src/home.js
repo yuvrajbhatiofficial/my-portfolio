@@ -24,4 +24,6 @@ sentence($('.before'));
 stand(document.querySelectorAll('.stand'));
 weigh($('.tools ul'));
 contact($('form'));
+/* Coming from the services page, the message is already started. */
+try { if (sessionStorage.ask) { $('form textarea').value = `Hi Yuvraj, I'd like to talk about ${sessionStorage.ask}. `; sessionStorage.removeItem('ask'); } } catch { /* private mode */ }
 refract(document.querySelectorAll('.nav, .btn.glass, .seg.glass, .tag .glass'));

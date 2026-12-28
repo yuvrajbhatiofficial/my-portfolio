@@ -1,0 +1,12 @@
+.hello { min-height: 82svh; padding: 14svh var(--pad) calc(var(--nav-h) + 2svh); display: grid; align-content: center; justify-items: center; gap: 1.4rem; } .hello h1 { max-width: 11ch; font-size: clamp(2.9rem, min(10vw, 19svh), 10.5rem); letter-spacing: -0.05em; }
+.tales .walk { --row: 19svh; } .tales .big b { font-size: clamp(1.75rem, min(3.7vw, 8svh), 4rem); }
+.leaves .pic { color: var(--fg); display: grid; place-items: center; } .leaves svg { width: 100%; height: 100%; } .l { fill: var(--wash); stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; } path.l { fill: none; } .f { fill: currentColor; opacity: 0; }
+/* names fade before they reach the back button */
+.names4 { grid-area: 1 / 1; } .covers { grid-area: 1 / 2; } .tales .walk::before { content: ''; grid-area: 1 / 1; position: sticky; top: 0; z-index: 1; height: 9rem; margin-left: calc(-1 * var(--pad)); background: linear-gradient(var(--bg) 45%, transparent); pointer-events: none; }
+@media (max-height: 30rem) { .tales .walk::before { height: 5rem; } }
+/* the drawing draws itself when its service comes up */
+[data-on] .l { stroke-dashoffset: 0; transition: stroke-dashoffset 1s var(--ease); } [data-on] .f { opacity: 1; transition: opacity 0.5s 0.35s; }
+.end { min-height: 80svh; padding: 14svh var(--pad) calc(var(--nav-h) + 4svh); display: grid; align-content: center; justify-items: center; gap: 2rem; }
+@media (max-width: 44rem) { .tales .walk { --row: 13svh; } .tales .big b { font-size: clamp(1.1rem, 6.6vw, 2.8rem); } .tales .walk::before { display: none; } .tales .big [data-on] :is(.num, b) { transform: translateX(0.7rem); } .tales .big a { padding-right: 0.8rem; } }
+@media (max-height: 30rem) and (min-width: 44.01rem) { .tales .walk { --row: 32svh; } }
+@media (prefers-reduced-motion: reduce) { [data-on] :is(.l, .f) { transition: none; } }

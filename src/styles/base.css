@@ -120,8 +120,10 @@ img { height: auto; }
 .nav button { padding: 0; }
 .nav .slim { display: none; }
 @media (max-width: 40rem) { .nav .wide { display: none; } .nav .slim { display: inline; } }
-@media (max-width: 34rem) { .nav a { padding: 0 0.5rem; font-size: 0.875rem; min-width: 2.4rem; } }
+/* Seven links do not fit a phone. About is the first thing under the hero, so it gives up its place. */
+@media (max-width: 34rem) { .nav a:first-of-type { display: none; } .nav a { padding: 0 0.5rem; font-size: 0.875rem; min-width: 2.4rem; } }
 @media (max-width: 26rem) { .nav a { padding: 0 0.34rem; font-size: 0.8125rem; min-width: 2.2rem; } }
+@media (max-width: 22rem) { .nav a { padding: 0 0.2rem; font-size: 0.75rem; min-width: 1.9rem; } .nav button { width: 2.2rem; min-width: 0; } }
 .nav .bead {
   position: absolute; z-index: 0; top: 0.3rem; bottom: 0.3rem; left: 0; width: var(--w, 0);
   min-width: 0; min-height: 0; padding: 0;

@@ -67,8 +67,9 @@
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .base .shade { background: linear-gradient(90deg, rgb(0 0 0 / var(--crease)), rgb(0 0 0 / calc(var(--dim) * 0.5)) 9%, transparent); }
 .cover .in .shade { background: linear-gradient(-90deg, rgb(0 0 0 / var(--crease)), rgb(0 0 0 / var(--dim)) 9%, rgb(0 0 0 / calc(var(--dim) * 0.6))); }
-.strip { border-left: 1px solid var(--line); padding: 26px 0; display: grid; justify-items: center; align-content: start; gap: 14px; font-size: 17px; font-weight: 600; }
-.cam { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 36%, #666, #111 38%, #000); }
+.strip { border-left: 1px solid var(--line); padding: 76px 0 26px; display: grid; justify-items: center; align-content: start; gap: 14px; font-size: 17px; font-weight: 600; }
+/* The outer camera: a round cutout in the top corner, placed as in Apple's design guide. The inner one is under the display, so nothing shows there. */
+.cam { position: absolute; z-index: 3; top: 25px; right: 24px; width: 37px; height: 37px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #16181f 0 16%, #050506 34%, #000 60%); box-shadow: 0 0 0 1.5px rgb(150 150 150 / 0.38); }
 .ui { position: absolute; inset: 0; padding: 40px 34px; display: grid; align-content: space-between; gap: 18px; font-size: 21px; line-height: 1.35; letter-spacing: -0.01em; }
 .out .ui { position: static; padding: 34px 26px; }
 .port .in .ui { inset: auto; left: 50%; top: 50%; width: 670px; height: 476px; transform: translate(-50%, -50%) rotate(-90deg); padding: 32px 44px; }
@@ -145,7 +146,6 @@
 @media (max-height: 30rem) { .sheet { position: relative; } .lay { width: min(100%, 26rem); } }
 
 /* The small line that opens each part of the work. */
-.quiet { font-size: var(--lead); font-weight: 480; letter-spacing: -0.015em; line-height: 1.2; color: var(--soft); }
 
 /* ---------- seven apps: an index of names. The one you are on opens up, and shows its screen beside it ---------- */
 .shelf { height: 250svh; background: var(--bg); position: relative; }
@@ -199,27 +199,6 @@
 
 /* ---------- case studies: names scroll on the left, the cover of the one you are on stays on the right ---------- */
 .tales { background: var(--bg); }
-.walk { --row: 25svh; position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 7rem); width: min(100% - 2 * var(--pad), 92rem); margin: auto; text-align: left; }
-.names4 { position: relative; padding-block: calc(50svh - var(--nav-h) / 2 - var(--row) / 2) calc(50svh + var(--nav-h) / 2 - var(--row) / 2); }
-.names4 .quiet { position: absolute; left: 0; top: calc(50svh - var(--nav-h) / 2 - var(--row) / 2 - 4.5rem); }
-.big li { height: var(--row); border-bottom: 1px solid var(--line); } .big li:first-child { border-top: 1px solid var(--line); }
-.big a { position: relative; height: 100%; display: grid; grid-template-columns: clamp(2.6rem, 5vw, 5rem) 1fr auto; align-items: center; padding-right: 1.4rem; text-decoration: none; transition: background-color 0.4s; }
-.big :is(.num, b) { transition: transform 0.6s var(--ease), opacity 0.4s; } .num { font-style: normal; font-size: 0.95rem; color: var(--soft); font-variant-numeric: tabular-nums; }
-.big b { font-size: clamp(2rem, min(4.6vw, 9svh), 4.75rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; white-space: nowrap; opacity: 0.32; }
-.go-to { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); opacity: 0; scale: 0.8; transition: opacity 0.35s, scale 0.5s var(--ease); } .go-to svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.big [data-on] a { background: color-mix(in srgb, var(--fg) 3.5%, var(--bg)); } .big [data-on] b { opacity: 1; } .big [data-on] :is(.num, b) { transform: translateX(1.2rem); } .big [data-on] .go-to { opacity: 1; scale: 1; }
-.covers { position: sticky; top: 0; height: 100svh; padding-bottom: var(--nav-h); display: grid; align-content: center; justify-items: start; gap: 1.8rem; }
-.cover { width: 100%; display: grid; } .cover a { grid-area: 1 / 1; min-width: 0; display: grid; align-content: start; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.45s, visibility 0.45s; } .cover [data-on] { opacity: 1; visibility: visible; }
-.cover .pic { display: block; aspect-ratio: 1.6; max-height: 52svh; overflow: hidden; border-radius: clamp(0.8rem, 1.4vw, 1.4rem); background: var(--wash); box-shadow: 0 0 0 1px var(--line); } .cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.bytes { display: grid; place-content: center; width: 100%; height: 100%; padding: 0 8%; font: 600 clamp(0.8rem, 1.35vw, 1.45rem)/1.8 ui-monospace, Menlo, monospace; text-align: center; }
-.cover strong { margin-top: 1.6rem; font-size: clamp(1.25rem, 1.9vw, 1.9rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; } .cover em { margin-top: 0.7rem; max-width: 38ch; font-style: normal; font-size: clamp(1rem, 1.2vw, 1.2rem); line-height: 1.5; color: var(--soft); }
-/* No room for two sides: the cover stays on top and the names scroll under it. */
-@media (max-width: 44rem) {
-  .walk { --row: 15svh; display: block; } .covers { z-index: 1; height: 54svh; padding: 3svh 0 1.5svh; align-content: end; background: var(--bg); } .covers > .btn { display: none; } .cover .pic { max-height: 28svh; width: 100%; } .cover strong { margin-top: 1rem; } .cover em { margin-top: 0.4rem; font-size: 0.95rem; line-height: 1.4; }
-  .walk { display: flex; flex-direction: column-reverse; gap: 0; } .names4 { padding-block: 0 20svh; } .names4 .quiet { display: none; } .big b { font-size: clamp(1.8rem, 9.4vw, 3.2rem); }
-}
-@media (max-height: 30rem) and (min-width: 44.01rem) { .walk { --row: 34svh; } .names4 .quiet, .covers > .btn, .cover em { display: none; } .cover .pic { max-height: 48svh; } .cover strong { margin-top: 0.7rem; font-size: 1rem; } }
-
 /* earlier builds: one sentence that lights up as it is read */
 .before { min-height: 100svh; padding: 12svh var(--pad) calc(var(--nav-h) + 6svh); display: grid; align-content: center; justify-items: center; gap: 2.2rem; }
 .say { max-width: 17em; font-size: clamp(2rem, min(5.6vw, 9svh), 5.75rem); font-weight: 680; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; }

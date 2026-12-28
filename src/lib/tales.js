@@ -1,8 +1,8 @@
-/* The case studies. The row crossing the reading line is the one shown, and a pointer can pick any other. */
+/* The case studies and the services. The row crossing the reading line is the one shown, and a pointer can pick any other. */
 import { whileVisible, clamp, calm } from './scroll.js';
 
 export function tales(section) {
-  const walk = section.querySelector('.walk'), rows = [...section.querySelectorAll('.big li')], covers = [...section.querySelectorAll('.cover a')], side = section.querySelector('.covers');
+  const walk = section.querySelector('.walk'), rows = [...section.querySelectorAll('.big li')], covers = [...section.querySelectorAll('.leaves > *')], side = section.querySelector('.covers');
   let at = -1, from = -1, px = 0, py = 0;
   const show = (i) => { if (i === at) return; at = i; [rows, covers].forEach((set) => set.forEach((el, k) => el.toggleAttribute('data-on', k === i))); };
   show(0);

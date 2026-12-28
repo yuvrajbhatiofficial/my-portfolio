@@ -11,6 +11,7 @@ npm run deploy   # builds, then publishes dist/ to the gh-pages branch
 
 - `index.html` and `src/home.js`: the home page
 - `work/*.html` and `src/case.js`: the four case studies
+- `services.html`: what I build for other people, and how long it takes
 - `case-studies.html`: the list of case studies
 - `src/lib/lamp.js`: the portrait, the lamp and its shadow in the hero
 - `src/lib/cursor.js`: the frosted cursor
