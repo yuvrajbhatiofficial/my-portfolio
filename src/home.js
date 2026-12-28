@@ -6,6 +6,7 @@ import { halftone } from './lib/halftone.js';
 import { duo } from './lib/duo.js';
 import { ar } from './lib/ar.js';
 import { shelf } from './lib/shelf.js';
+import { tales, sentence } from './lib/tales.js';
 import { extensions } from './lib/extensions.js';
 import { stand, weigh, contact } from './lib/extras.js';
 
@@ -18,7 +19,9 @@ duo($('.duo'));
 ar($('.ar'));
 shelf($('.shelf'));
 extensions($('.ext'));
+tales($('.tales'));
+sentence($('.before'));
 stand(document.querySelectorAll('.stand'));
 weigh($('.tools ul'));
 contact($('form'));
-refract(document.querySelectorAll('.nav, .btn.glass, .seg.glass, .steps .glass'));
+refract(document.querySelectorAll('.nav, .btn.glass, .seg.glass, .tag .glass'));

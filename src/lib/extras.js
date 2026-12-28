@@ -21,8 +21,7 @@ export function weigh(el) {
       const x = box.left + n.offsetLeft + n.offsetWidth / 2, y = box.top + n.offsetTop + n.offsetHeight / 2;
       const want = p ? Math.exp(-((x - p[0]) ** 2 + (y - p[1]) ** 2) / 26000) : Math.max(0, Math.sin(t * 0.9 - (x - box.left) / 260 - (y - box.top) / 170)) ** 6 * 0.8;
       w[i] += (want - w[i]) * 0.14;
-      n.style.fontVariationSettings = `"wght" ${Math.round(260 + w[i] * 600)}`;
-      n.style.opacity = (0.55 + w[i] * 0.45).toFixed(2);
+      n.style.opacity = (0.3 + w[i] * 0.7).toFixed(2);
     });
   });
 }

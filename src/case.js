@@ -12,10 +12,8 @@ cursor();
 stand(document.querySelectorAll('.stand'));
 refract(document.querySelectorAll('.nav, .back, .btn.glass'));
 
-/* The title narrows as you leave it. The words arrive as you read them. */
+/* The words arrive as you read them. */
 if (!$('.open')) { /* the list page has no story to unfold */ } else if (!calm.matches) {
-  const open = $('.open'), h1 = $('h1');
-  whileVisible(open, () => h1.style.setProperty('--wide', (0.5 - clamp(scrollY / innerHeight) * 0.5).toFixed(3)));
   document.querySelectorAll('[data-read]').forEach((p) => {
     p.innerHTML = p.textContent.split(' ').map((w) => `<span>${w}</span>`).join(' ');
     const words = [...p.children];
@@ -24,7 +22,7 @@ if (!$('.open')) { /* the list page has no story to unfold */ } else if (!calm.m
       words.forEach((w, i) => w.style.setProperty('--o', clamp((k - i) / 5, 0.16).toFixed(2)));
     });
   });
-} else $('h1').style.setProperty('--wide', 0.5);
+}
 
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
