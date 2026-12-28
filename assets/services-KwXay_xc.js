@@ -1,0 +1,1 @@
+import{d as e,l as r,t}from"./cursor-DBLIizVY.js";import{n}from"./tales-DKq8vFa3.js";e(),t(),n(document.querySelector(`.tales`)),r(document.querySelectorAll(`.nav, .back, .btn.glass`)),document.querySelectorAll(`[data-ask]`).forEach(e=>e.addEventListener(`click`,()=>{try{sessionStorage.ask=e.dataset.ask||document.querySelector(`.big [data-on] a`).dataset.ask}catch{}}));
