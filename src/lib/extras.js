@@ -27,6 +27,11 @@ export function weigh(el) {
 }
 
 /** The old site's EmailJS account, called directly, without its library. */
+export const email = (params) => fetch('https://api.emailjs.com/api/v1.0/email/send', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+  body: JSON.stringify({ service_id: 'service_7reejjq', template_id: 'template_lgrfhsr', user_id: 'RdqRvlUm8_Vlr3-TD', template_params: params }),
+});
+
 /* Both contact forms, on the page and in AR, send through here. */
 export function sender(form) {
   const say = form.querySelector('[role=status]'), send = form.querySelector('[type=submit]');
@@ -34,10 +39,7 @@ export function sender(form) {
     e.preventDefault();
     send.disabled = true; send.textContent = 'Sending'; say.textContent = '';
     try {
-      const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ service_id: 'service_7reejjq', template_id: 'template_lgrfhsr', user_id: 'RdqRvlUm8_Vlr3-TD', template_params: Object.fromEntries(new FormData(form)) }),
-      });
+      const r = await email(Object.fromEntries(new FormData(form)));
       if (!r.ok) throw new Error(await r.text());
       form.reset(); say.textContent = 'Sent. I will write back to the address you gave.';
     } catch { say.textContent = 'That did not send. Email me at yuvrajbhatiofficial@gmail.com instead.'; }

@@ -12,6 +12,7 @@ export default defineConfig({
       input: {
         home: page('index.html'),
         services: page('services.html'),
+        feedback: page('feedback.html'),
         cases: page('case-studies.html'),
         platoria: page('work/platoria.html'),
         qylos: page('work/qylos.html'),

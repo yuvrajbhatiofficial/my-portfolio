@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Feedback, Yuvraj Singh Bhati</title>
+  <meta name="description" content="Worked with Yuvraj Singh Bhati? Leave a few words.">
+  <meta property="og:title" content="Feedback, Yuvraj Singh Bhati">
+  <meta property="og:description" content="Worked with Yuvraj Singh Bhati? Leave a few words.">
+  <meta property="og:image" content="https://yuvrajbhatiofficial.github.io/my-portfolio/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#fff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      var t; try { t = localStorage.theme } catch (e) {}
+      document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/voices.css">
+</head>
+<body>
+<a class="skip" href="#feedback">Skip to content</a>
+<nav class="nav glass" aria-label="Main">
+  <span class="bead" aria-hidden="true"></span>
+  <a href="index.html#about">About</a>
+  <a href="index.html#duo">Duo</a>
+  <a href="index.html#ar">AR</a>
+  <a href="index.html#work">Work</a>
+  <a href="services.html" data-for="services">Services</a>
+  <a href="case-studies.html" data-for="cases"><span class="wide">Case studies</span><span class="slim">Cases</span></a>
+  <a href="index.html#contact">Contact</a>
+  <button type="button" aria-label="Switch between light and dark"><span class="lamp"></span></button>
+</nav>
+<a class="back glass" href="index.html#contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Back</a>
+<main id="feedback">
+  <section class="vo-page">
+    <h1 class="vo-hello">How was it, working with me?</h1>
+    <form class="vo-form" novalidate>
+      <div class="vo-pick"><div class="signal" aria-hidden="true"></div><input type="range" min="1" max="5" step="1" value="3" aria-label="How much you liked it"><output class="vo-word">Slide the bars</output></div>
+      <div class="vo-text"><textarea name="text" rows="1" maxlength="500" placeholder="Write whatever you want." aria-label="Your review"></textarea><span class="vo-left small"></span></div>
+      <div class="vo-who">
+        <label class="vo-photo"><i><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></i>Photo<input type="file" accept="image/*"></label>
+        <label>Name<input name="name" maxlength="60" autocomplete="name"></label>
+        <label>Designation<input name="role" maxlength="60" autocomplete="organization-title"></label>
+        <label>Brand<input name="brand" maxlength="60" autocomplete="organization"></label>
+      </div>
+      <input class="vo-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="vo-end"><button class="btn solid" type="submit">Send it</button><p role="status"></p><p class="small">I read every review first. If I approve yours, it goes on this site with your name and photo.</p></div>
+    </form>
+    <div class="vo-done" hidden><h1 tabindex="-1">Thank you.</h1><p>I will read it, and it goes up once I approve it.</p><a class="btn glass" href="index.html">Back to the portfolio</a></div>
+  </section>
+</main>
+<script type="module" src="/src/feedback.js"></script>
+</body>
+</html>

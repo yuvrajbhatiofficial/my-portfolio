@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /reviews/{id} {
+      function text(k, min, max) { return request.resource.data[k] is string && request.resource.data[k].size() >= min && request.resource.data[k].size() <= max; }
+      // Visitors only ever see what has been approved.
+      allow read: if resource.data.approved == true;
+      // Anyone can leave a review, but it always starts out waiting.
+      allow create: if request.resource.data.keys().hasOnly(['name', 'role', 'brand', 'text', 'photo', 'signal', 'approved', 'at'])
+        && request.resource.data.approved == false && request.resource.data.at == request.time
+        && text('name', 1, 60) && text('role', 0, 60) && text('brand', 0, 60) && text('text', 1, 500) && text('photo', 0, 60000)
+        && request.resource.data.signal is int && request.resource.data.signal >= 1 && request.resource.data.signal <= 5;
+      // Approving, changing and deleting happen in the Firebase console, by the owner.
+      allow update, delete: if false;
+    }
+  }
+}

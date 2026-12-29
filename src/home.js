@@ -9,6 +9,7 @@ import { shelf } from './lib/shelf.js';
 import { tales, sentence } from './lib/tales.js';
 import { extensions } from './lib/extensions.js';
 import { stand, weigh, contact } from './lib/extras.js';
+import { voices } from './lib/reviews.js';
 
 const $ = (s) => document.querySelector(s);
 nav();
@@ -23,6 +24,7 @@ tales($('.tales'));
 sentence($('.before'));
 stand(document.querySelectorAll('.stand'));
 weigh($('.tools ul'));
+voices($('.voices'));
 contact($('form'));
 /* Coming from the services page, the message is already started. */
 try { if (sessionStorage.ask) { $('form textarea').value = `Hi Yuvraj, I'd like to talk about ${sessionStorage.ask}. `; sessionStorage.removeItem('ask'); } } catch { /* private mode */ }

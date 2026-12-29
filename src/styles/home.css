@@ -245,5 +245,5 @@ footer { margin-top: 10svh; display: grid; gap: 1rem; justify-items: center; } f
 
 /* ---------- air: the same quiet space between every section, so each one is seen alone ---------- */
 main { --air: 24svh; } main > section { margin-top: calc(var(--air) * var(--n, 0)); }
-.duo { --n: 0.85; } .ar { --n: 1; } .sheets { --n: 0.95; } .shelf { --n: 1.05; } .ext { --n: 0.7; } .tales { --n: 0.5; } .path { --n: 0.42; } .tools { --n: 0.95; } .contact { --n: 0.25; }
-@media (orientation: portrait) { main { --air: 16svh; } .duo { --n: 0.6; } .sheets { --n: 0.1; } .shelf { --n: 0.3; } .ext { --n: 0.5; } .tales { --n: 0.3; } .path { --n: 0.2; } .tools { --n: 0.9; } .contact { --n: 0; } }
+.duo { --n: 0.85; } .ar { --n: 1; } .sheets { --n: 0.95; } .shelf { --n: 1.05; } .ext { --n: 0.7; } .tales { --n: 0.5; } .path { --n: 0.42; } .tools { --n: 0.95; } .voices { --n: 0.4; } .contact { --n: 0.25; }
+@media (orientation: portrait) { main { --air: 16svh; } .duo { --n: 0.6; } .sheets { --n: 0.1; } .shelf { --n: 0.3; } .ext { --n: 0.5; } .tales { --n: 0.3; } .path { --n: 0.2; } .tools { --n: 0.9; } .voices { --n: 0.2; } .contact { --n: 0; } }
